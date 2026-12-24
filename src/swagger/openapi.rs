@@ -26,7 +26,17 @@ use utoipa_swagger_ui::SwaggerUi;
         api::vpn::disconnect,
         api::vpn::feature,
     ),
-    components(schemas(api::schema::PutTorrentRequest, api::schema::PutTorrentResponse, api::schema::RetryTorrentRequest, api::schema::GetTorrentResponse, api::schema::SearchTorrentResponse, api::schema::MullvadResponse, api::schema::Hints)),
+    components(
+        schemas(
+            api::schema::PutTorrentRequest,
+            api::schema::PutTorrentResponse,
+            api::schema::RetryTorrentRequest,
+            api::schema::GetTorrentResponse,
+            api::schema::SearchTorrentResponse,
+            api::schema::MullvadResponse,
+            api::schema::Hints,
+        )
+    ),
     security(
         ("apikey" = [])
     ),
