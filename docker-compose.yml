@@ -2,6 +2,8 @@ services:
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
     container_name: qbittorrent
+    env_file:
+      - .env
     environment:
       - WEBUI_PORT=${QBIT_PORT:-8080}
     ports:
@@ -16,3 +18,22 @@ services:
         target: /config/qBittorrent/qBittorrent.conf
         read_only: false
     restart: unless-stopped
+  rutorrent:
+    depends_on:
+      qbittorrent:
+        condition: service_started
+    image: thevickypedia/rutorrent
+    build:
+      context: .
+    container_name: rutorrent
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    restart: unless-stopped
+  tor:
+    image: dperson/torproxy
+    container_name: tor
+    restart: unless-stopped
+    ports:
+      - "${TOR_PORT:-9050}:${TOR_PORT:-9050}"

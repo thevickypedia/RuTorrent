@@ -28,5 +28,9 @@ rutorrent
 
 # Independent UI
 rutorrent-ui/html/index.html
+
+# Misc
 *.json
 *.py
+*.conf
+qbit_config/

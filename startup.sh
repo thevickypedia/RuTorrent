@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# Load .env into exported environment variables
+set -a        # auto-export all subsequent assignments
+source .env   # read key=value pairs from file
+set +a        # disable auto-export
+
 DEFAULT_USERNAME="admin"
 DEFAULT_PASSWORD=$(openssl rand -base64 32 | tr -dc 'A-Za-z0-9' | head -c 16)
 
