@@ -149,6 +149,7 @@ impl Config {
         if !qbit_url.contains("0.0.0.0")
             && !qbit_url.contains("localhost")
             && !qbit_url.contains("127.0.0.1")
+            && !qbit_url.contains("qbittorrent")
         {
             // NOTE: Since QBitTorrentAPI does not have a built-in callback function,
             // the current process monitors ongoing downloads and then triggers rsync
