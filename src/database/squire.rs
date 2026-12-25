@@ -9,7 +9,8 @@ struct StateRow {
     name: String,
     status: String,
     progress: String,
-    tags: String,
+    in_qbit: String,
+    files_deleted: String,
 }
 
 #[derive(Tabled)]
@@ -32,15 +33,15 @@ struct PendingRow {
 ///
 /// ```text
 /// === STATE ===
-/// +----------+-------------------+-------------+----------+----------------------------------+
-/// | hash     | name              | status      | progress | tags                             |
-/// +----------+-------------------+-------------+----------+----------------------------------+
-/// | 08ada5a7 | Sintel            | Downloading | 0%       |                                  |
-/// +----------+-------------------+-------------+----------+----------------------------------+
-/// | dd8255ec | Big Buck Bunny    | Downloading | 10%      |                                  |
-/// +----------+-------------------+-------------+----------+----------------------------------+
-/// | 08ada5a7 | Ubuntu 22.04 LTS  | Downloading | 100%     | removed from qBit, files deleted |
-/// +----------+-------------------+-------------+----------+----------------------------------+
+/// +----------+-------------------+-------------+----------+---------+---------------+
+/// | hash     | name              | status      | progress | in_qbit | files_deleted |
+/// +----------+-------------------+-------------+----------+---------+---------------+
+/// | 08ada5a7 | Sintel            | Downloading | 3%       | ✓       | ✗             |
+/// +----------+-------------------+-------------+----------+-------------------------+
+/// | dd8255ec | Big Buck Bunny    | Downloading | 49%      | ✓       | ✗             |
+/// +----------+-------------------+-------------+----------+-------------------------+
+/// | 08ada5a7 | Ubuntu 22.04 LTS  | Downloading | 100%     | ✗       | ✓             |
+/// +----------+-------------------+-------------+----------+-------------------------+
 ///
 /// === PENDING ===
 ///   (empty)
@@ -64,19 +65,13 @@ pub fn print_content(database: &str) -> Result<()> {
         let progress: f64 = row.get(3)?;
         let in_qbit: i32 = row.get(4)?;
         let files_deleted: i32 = row.get(5)?;
-        let mut tags = Vec::new();
-        if in_qbit == 0 {
-            tags.push("removed from qBit");
-        }
-        if files_deleted != 0 {
-            tags.push("files deleted");
-        }
         state.push(StateRow {
             hash: hash.get(..8).unwrap_or(&hash).to_string(),
             name,
             status,
             progress: format!("{:.0}%", progress * 100.0),
-            tags: tags.join(", "),
+            in_qbit: if in_qbit != 0 { "✓" } else { "✗" }.to_string(),
+            files_deleted: if files_deleted != 0 { "✓" } else { "✗" }.to_string(),
         });
     }
     if state.is_empty() {
