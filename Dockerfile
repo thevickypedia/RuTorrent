@@ -2,7 +2,11 @@ FROM rust:1.95-bookworm AS builder
 WORKDIR /usr/src/rutorrent
 
 COPY . .
-RUN cargo install --path .
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/usr/src/rutorrent/target \
+    cargo install --path .
 
 FROM debian:bookworm-slim
 
