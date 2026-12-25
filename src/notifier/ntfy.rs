@@ -34,12 +34,19 @@ pub async fn send(config: &config::env::Config, title: &String, body: &String) {
     }
 
     match request.send().await {
-        Ok(body) => {
-            log::debug!("Response: {:?}", body);
-            log::info!("Ntfy notification has been sent to: {}", config.ntfy_topic);
+        Ok(response) => {
+            match response.error_for_status() {
+                Ok(body) => {
+                    log::debug!("Response: {:?}", body);
+                    log::info!("Ntfy notification successfully sent to: {}", config.ntfy_topic);
+                }
+                Err(err) => {
+                    log::error!("Failed to send ntfy notification to {}: {}", config.ntfy_topic, err);
+                }
+            }
         }
         Err(err) => {
-            log::error!("{}", err);
+            log::error!("Failed to send ntfy notification: {}", err);
         }
     }
 }
