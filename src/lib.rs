@@ -18,6 +18,34 @@ mod vpn;
 
 use output::display;
 
+/// Run startup validations and raise warnings if necessary.
+///
+/// # Arguments
+///
+/// * `config` - Reference to the `Config` object.
+///
+/// # Notes
+///
+/// - If qbit is running remotely; since rsync requires downloaded content to be accessible locally.
+/// - If tor url has been set.
+fn qbit_tor_startup_warnings(config: &config::env::Config) {
+    if !config.qbit_url.contains("0.0.0.0")
+        && !config.qbit_url.contains("localhost")
+        && !config.qbit_url.contains("127.0.0.1")
+        && !config.qbit_url.contains("qbittorrent")
+    {
+        // NOTE: Since QBitTorrentAPI does not have a built-in callback function,
+        // the current process monitors ongoing downloads and then triggers rsync
+        // This requires both QBitTorrent and RuTorrent to run on the same device
+        warning!(
+                "qbit_url appears to be a remote location. This will invalidate the rsync callback."
+            );
+    }
+    if !config.tor_url.is_empty() {
+        warning!("Using tor network at: '{}'\nRefer https://support.torproject.org/faq/staying-anonymous/", config.tor_url);
+    }
+}
+
 /// Contains entrypoint and initializer settings to trigger the asynchronous `HTTPServer`
 ///
 /// # Examples
@@ -40,6 +68,7 @@ pub async fn start() -> std::io::Result<()> {
         let _ = database::squire::print_content(&config.database);
         return Ok(());
     }
+    qbit_tor_startup_warnings(&config);
 
     // logout_vpn flag will only be set when the initialization was done by RuTorrent
     let mut logout_vpn = false;

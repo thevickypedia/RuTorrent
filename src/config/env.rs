@@ -1,5 +1,5 @@
 use std::ffi::OsStr;
-use crate::{error, squire, warning};
+use crate::{error, squire};
 use std::path::PathBuf;
 use std::str::FromStr;
 
@@ -153,24 +153,9 @@ impl Config {
         let qbit_password = squire::misc::get_env_var("qbit_password", None);
         qbit_url = qbit_url.strip_suffix("/").unwrap_or(&qbit_url).to_string();
 
-        if !qbit_url.contains("0.0.0.0")
-            && !qbit_url.contains("localhost")
-            && !qbit_url.contains("127.0.0.1")
-            && !qbit_url.contains("qbittorrent")
-        {
-            // NOTE: Since QBitTorrentAPI does not have a built-in callback function,
-            // the current process monitors ongoing downloads and then triggers rsync
-            // This requires both QBitTorrent and RuTorrent to run on the same device
-            warning!(
-                "qbit_url appears to be a remote location. This will invalidate the rsync callback."
-            );
-        }
-
         let tor_url = squire::misc::get_env_var("tor_url", None);
         if !(tor_url.is_empty() || tor_url.starts_with("socks5://") || tor_url.starts_with("socks5h://")) {
             error!("Invalid tor_url - only `socks5://` and `socks5h://` protocols are allowed; received: '{}'", tor_url);
-        } else if !tor_url.is_empty() {
-            warning!("Using tor network at: '{}'\nRefer https://support.torproject.org/faq/staying-anonymous/", tor_url);
         }
         let utc_logger = squire::misc::get_env_var("utc_logger", Some("true")) == "true";
         let default_log = squire::misc::get_env_var("log", Some("stdout"));
