@@ -33,6 +33,14 @@ services:
       - ./logs:/logs
       - ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
       - ~/.ssh/known_hosts:/root/.ssh/known_hosts:ro
+      - type: bind
+        source: "${HINTS:-./hints.json}"
+        target: "/hints.json"
+        bind:
+          create_host_path: false
+      # Mullvad VPN mapping is only for linux machines
+      - /var/run/mullvad-vpn:/var/run/mullvad-vpn
+      - /usr/local/bin/mullvad:/usr/bin/mullvad:ro
     restart: unless-stopped
   tor:
     image: dockurr/tor
