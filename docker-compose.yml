@@ -12,7 +12,7 @@ services:
       - "6881:6881/udp"
     volumes:
       - ./qbit_config:/config
-      - ./downloads:/downloads
+      - "${SAVE_PATH:-$HOME/Downloads/RuTorrent}:/downloads"
       - type: bind
         source: ./qbit.conf
         target: /config/qBittorrent/qBittorrent.conf
@@ -23,17 +23,20 @@ services:
       qbittorrent:
         condition: service_started
     image: thevickypedia/rutorrent
-    build:
-      context: .
     container_name: rutorrent
     env_file:
       - .env
     ports:
       - "${PORT:-8000}:${PORT:-8000}"
+    volumes:
+      - "${SAVE_PATH:-$HOME/Downloads/RuTorrent}:/downloads"
+      - ./logs:/logs
+      - ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
+      - ~/.ssh/known_hosts:/root/.ssh/known_hosts:ro
     restart: unless-stopped
   tor:
-    image: dperson/torproxy
+    image: dockurr/tor
     container_name: tor
     restart: unless-stopped
     ports:
-      - "${TOR_PORT:-9050}:${TOR_PORT:-9050}"
+      - "9050:9050"
