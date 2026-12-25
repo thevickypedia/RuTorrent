@@ -15,7 +15,7 @@ server_domains="${QBIT_SERVER_DOMAINS:-*}"
 
 if [ "$password" == "$DEFAULT_PASSWORD" ]; then
   echo "Generated password: ${password}"
-  printf "\nQBIT_USERNAME=%s\nQBIT_PASSWORD=%s\nQBIT_PORT=%d\n" "$username" "$password" "8080" >> .env
+  printf "\nQBIT_USERNAME=%s\nQBIT_PASSWORD=%s\n" "$username" "$password" >> .env
 fi
 
 # Generate 16 random bytes
@@ -40,6 +40,11 @@ key_hex=$(openssl kdf \
 key_b64=$(printf '%s' "$key_hex" | xxd -r -p | base64 -w 0)
 
 cat > qbit.conf <<EOF
+[BitTorrent]
+Session\DefaultSavePath=/downloads/
+Session\TempPath=/downloads/incomplete/
+Session\TempPathEnabled=true
+
 [Preferences]
 WebUI\ServerDomains=${server_domains}
 WebUI\Username=${username}
