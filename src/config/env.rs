@@ -91,6 +91,8 @@ pub struct Config {
 
     // Mullvad relay cache
     pub mullvad_relay_cache: Option<PathBuf>,
+    pub mullvad_account_number: String,
+    pub mullvad_auto_logout: bool,
 
     // Hints
     pub hints: PathBuf,
@@ -239,6 +241,14 @@ impl Config {
                 .map(|dir| PathBuf::from(dir).join("relays.json"))
         };
 
+        let mullvad_auto_logout = match squire::misc::get_env_var("mullvad_auto_logout", Some("false")).parse::<bool>() {
+            Ok(value) => value,
+            Err(err) => {
+                error!("{}", &err)
+            }
+        };
+        let mullvad_account_number = squire::misc::get_env_var("mullvad_account_number", None);
+
         let hints = PathBuf::from(squire::misc::get_env_var("hints", Some("hints.json")));
         if hints.extension() != Some(OsStr::new("json")) {
             error!("'hints' must be a path to a '.json' file - received: {:?}", hints.extension().unwrap_or_default());
@@ -271,6 +281,8 @@ impl Config {
             trackers_file,
             max_trackers,
             mullvad_relay_cache,
+            mullvad_account_number,
+            mullvad_auto_logout,
             hints,
         }
     }

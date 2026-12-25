@@ -40,6 +40,23 @@ pub async fn start() -> std::io::Result<()> {
     let config = config::env::Config::new();
     output::logger::init_logger(&config, &metadata);
 
+    // logout_vpn flag will only be set when the initialization was done by RuTorrent
+    let mut logout_vpn = false;
+    if !config.mullvad_account_number.is_empty() {
+        match vpn::connect::login(&config.mullvad_account_number).await {
+            Ok(response) => {
+                log::info!("{}", response);
+                if config.mullvad_auto_logout {
+                    logout_vpn = true;
+                    warning!("Mullvad auto logout is set to true. This feature will disable VPN and revoke the device upon termination.")
+                }
+            },
+            Err(e) => {
+                log::error!("{}", e);
+            }
+        }
+    }
+
     let db_conn = database::db::open();
     let initial_pending = database::db::load_pending(&db_conn);
     log::info!(
@@ -51,6 +68,9 @@ pub async fn start() -> std::io::Result<()> {
     let client = match squire::qb::client(&config).await {
         Ok(client) => client,
         Err(_) => {
+            if logout_vpn {
+                vpn::connect::logout().await;
+            }
             error!("Failed to authenticate qBittorrent");
         }
     };
@@ -68,7 +88,7 @@ pub async fn start() -> std::io::Result<()> {
         workers
     );
 
-    HttpServer::new(move || {
+    let resp = HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(pending.clone()))
             .app_data(web::Data::new(config.clone()))
@@ -107,5 +127,9 @@ pub async fn start() -> std::io::Result<()> {
     .bind((host, port))?
     .workers(workers)
     .run()
-    .await
+    .await;
+    if logout_vpn {
+        vpn::connect::logout().await;
+    }
+    resp
 }

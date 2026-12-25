@@ -2,6 +2,7 @@
 
 [![made-with-rust][rust-logo]][rust-src-page]
 
+[![docker][docker-logo]][docker]
 [![build][gh-logo]][build]
 
 ### Summary
@@ -57,6 +58,8 @@ async fn main() -> std::io::Result<()> {
 | `TRACKERS_FILE`       | Filepath to custom trackers list with each tracker in a new line    | -                       |
 | `MAX_TRACKERS`        | Number of trackers to fetch and/or use                              | `10`                    |
 | `MULLVAD_RELAY_CACHE` | Directory path for the mullvad relay cache                          | [$MULLVAD_CACHE_DIR]    |
+| `MULLVAD_ACCOUNT_NUMBER` | Mullvad account number to automatically login during startup                          | -    |
+| `MULLVAD_AUTO_LOGOUT` | Boolean flag to logout from mullvad during shutdown                          | false    |
 | `HINTS`               | Filepath to the hints JSON file                                     | `hints.json`            |
 
 > [!TIP]
@@ -87,6 +90,21 @@ async fn main() -> std::io::Result<()> {
 
 ### Setup Instructions
 
+#### RSync
+
+```shell
+# Install rsync
+sudo apt update
+sudo apt install rsync
+# Setup SSH for remote transfer
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+ssh-copy-id user@receiver_ip
+ssh user@receiver_ip
+```
+
+> [!IMPORTANT]
+> For `rsync` functionality to work, run the above commands on the machine where `rutorrent` runs
+
 #### qBittorrent
 
 ```shell
@@ -114,21 +132,6 @@ docker run -d \
 > Running QBitAPI through CLI or Docker will have the default username `admin` and the default password `adminadmin`<br>
 > Go to `Tools` → `Options` → `Web UI` → `Authentication` to change the default password
 
-#### RSync
-
-```shell
-# Install rsync
-sudo apt update
-sudo apt install rsync
-# Setup SSH for remote transfer
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-ssh-copy-id user@receiver_ip
-ssh user@receiver_ip
-```
-
-> [!IMPORTANT]
-> For `rsync` functionality to work, run the above commands on the machine where `rutorrent` runs
-
 #### Tor
 
 ```shell
@@ -148,7 +151,7 @@ docker run -d \
   --name tor \
   --restart unless-stopped \
   -p 9050:9050 \
-  dperson/torproxy
+  dockurr/tor
 ```
 
 > [!WARNING]
@@ -303,5 +306,7 @@ Licensed under the [MIT License][license]
 [rust-src-page]: https://www.rust-lang.org/
 [gh-logo]: https://github.com/thevickypedia/RuTorrent/actions/workflows/rust.yml/badge.svg
 [build]: https://github.com/thevickypedia/RuTorrent/actions/workflows/rust.yml
+[docker-logo]: https://github.com/thevickypedia/RuTorrent/actions/workflows/docker.yml/badge.svg
+[docker]: https://github.com/thevickypedia/RuTorrent/actions/workflows/docker.yml
 [license]: https://github.com/thevickypedia/RuTorrent/blob/main/LICENSE
 [$MULLVAD_CACHE_DIR]: https://github.com/mullvad/mullvadvpn-app#cache

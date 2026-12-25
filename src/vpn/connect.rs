@@ -18,6 +18,9 @@ impl std::fmt::Display for VpnError {
     }
 }
 
+const LOGIN: &[&str] = &["account", "login"];
+const LOGOUT: &[&str] = &["account", "logout"];
+const ACCOUNT: &[&str] = &["account", "get"];
 const GETTER: &[&str] = &["status", "--json"];
 const SETTER: &[&str] = &["relay", "set", "location"];
 const CONNECTOR: &[&str] = &["connect"];
@@ -70,6 +73,50 @@ async fn run_command(args: &[&str]) -> Result<String, VpnError> {
         }));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// Parse and get device name from account info.
+///
+/// # Arguments
+///
+/// * `output` - Output for the command `mullvad account get`.
+///
+/// # Returns
+///
+/// Returns the device name as `Option<&str>` object.
+fn get_device_name(output: &str) -> Option<&str> {
+    output
+        .lines()
+        .find(|line| line.contains("Device name"))
+        .and_then(|line| line.split_once(':'))
+        .map(|(_, name)| name.trim())
+}
+
+/// Login to mullvad account via CLI.
+///
+/// # Arguments
+///
+/// * `account_number` - Account number for login.
+///
+/// # Returns
+///
+/// Returns the `Result<String, VpnError>` object.
+pub async fn login(account_number: &str) -> Result<String, VpnError> {
+    let mut login_cmd = LOGIN.to_vec();
+    login_cmd.push(account_number);
+    let login_resp = run_command(&login_cmd).await?;
+    if let Ok(account_info) = run_command(ACCOUNT).await {
+        log::info!("Account info: {account_info}");
+        if let Some(device_name) = get_device_name(&account_info) {
+            return Ok(device_name.to_string())
+        }
+    }
+    Ok(login_resp.trim().to_string())
+}
+
+/// Logout from mullvad account via CLI.
+pub async fn logout() {
+    let _ = run_command(LOGOUT).await;
 }
 
 /// Disconnect VPN.
