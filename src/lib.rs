@@ -31,14 +31,15 @@ use output::display;
 pub async fn start() -> std::io::Result<()> {
     let metadata = config::constant::build_info();
     let cli_args = squire::parser::arguments(&metadata);
-    if cli_args.read_db {
-        let _ = database::squire::print_content();
-        return Ok(());
-    }
 
     squire::misc::load_env_file(cli_args.env_file);
     let config = config::env::Config::new();
     output::logger::init_logger(&config, &metadata);
+
+    if cli_args.read_db {
+        let _ = database::squire::print_content(&config.database);
+        return Ok(());
+    }
 
     // logout_vpn flag will only be set when the initialization was done by RuTorrent
     let mut logout_vpn = false;
@@ -57,7 +58,7 @@ pub async fn start() -> std::io::Result<()> {
         }
     }
 
-    let db_conn = database::db::open();
+    let db_conn = database::db::open(&config.database);
     let initial_pending = database::db::load_pending(&db_conn);
     log::info!(
         "Loaded {} pending entries from database",

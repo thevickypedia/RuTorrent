@@ -36,6 +36,7 @@ async fn main() -> std::io::Result<()> {
 | `PORT`                | Port to run `rutorrent`                                             | `3000`                  |
 | `USERNAME`            | Username to host/authenticate the UI                                | -                       |
 | `PASSWORD`            | Password to host/authenticate the UI                                | -                       |
+| `DATABASE`            | Filepath to use as database. Must end with `.db`                                | `rutorrent.db`                       |
 | `APIKEY`              | A random string to authenticate requests through the API interface  | MANDATORY               |
 | `WORKERS`             | Number of Actix workers to run the API                              | `1`                     |
 | `QBIT_URL`            | Base URL for qbittorrent API                                        | `http://localhost:8080` |

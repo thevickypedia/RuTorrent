@@ -54,6 +54,7 @@ pub struct Config {
     pub port: u16,
     pub username: String,
     pub password: String,
+    pub database: String,
 
     pub apikey: String,
     pub workers: usize,
@@ -120,6 +121,10 @@ impl Config {
         };
         let username = squire::misc::get_env_var("username", None);
         let password = squire::misc::get_env_var("password", None);
+        let database = squire::misc::get_env_var("database", Some("rutorrent.db"));
+        if !database.ends_with(".db") {
+            error!("\nStartupError:\n\t'database' must be a file ending in .db - received: {}\n", database);
+        }
 
         let apikey = squire::misc::get_env_var("apikey", None);
         if apikey.is_empty() {
@@ -259,6 +264,7 @@ impl Config {
             port,
             username,
             password,
+            database,
             apikey,
             workers,
             qbit_url,

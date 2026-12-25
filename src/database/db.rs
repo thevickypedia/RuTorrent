@@ -7,8 +7,8 @@ use std::collections::HashMap;
 /// # Returns
 ///
 /// Returns an open `Connection` to the `rutorrent.db` SQLite database.
-pub fn open() -> Connection {
-    let conn = Connection::open("rutorrent.db").expect("Failed to open database");
+pub fn open(database: &str) -> Connection {
+    let conn = Connection::open(database).expect("Failed to open database");
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS state (
             hash        TEXT PRIMARY KEY,
