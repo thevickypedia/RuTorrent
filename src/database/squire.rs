@@ -1,6 +1,25 @@
 use crate::database::db;
 use rusqlite::Result;
 
+use tabled::{Table, Tabled};
+
+#[derive(Tabled)]
+struct StateRow {
+    hash: String,
+    name: String,
+    status: String,
+    progress: String,
+    tags: String,
+}
+
+#[derive(Tabled)]
+struct PendingRow {
+    tag: String,
+    url: String,
+    remote_host: String,
+    remote_path: String,
+}
+
 /// Custom script to read the database on demand.
 ///
 /// # Example
@@ -13,9 +32,15 @@ use rusqlite::Result;
 ///
 /// ```text
 /// === STATE ===
-///   [08ada5a7] Sintel — Downloading (0%)
-///   [dd8255ec] Big Buck Bunny — Downloading (0%)
-///   [2c6b6858] Ubuntu 22.04 LTS — Downloading (100%) [removed from qBit]
+/// +----------+-------------------+-------------+----------+----------------------------------+
+/// | hash     | name              | status      | progress | tags                             |
+/// +----------+-------------------+-------------+----------+----------------------------------+
+/// | 08ada5a7 | Sintel            | Downloading | 0%       |                                  |
+/// +----------+-------------------+-------------+----------+----------------------------------+
+/// | dd8255ec | Big Buck Bunny    | Downloading | 10%      |                                  |
+/// +----------+-------------------+-------------+----------+----------------------------------+
+/// | 08ada5a7 | Ubuntu 22.04 LTS  | Downloading | 100%     | removed from qBit, files deleted |
+/// +----------+-------------------+-------------+----------+----------------------------------+
 ///
 /// === PENDING ===
 ///   (empty)
@@ -27,10 +52,11 @@ pub fn print_content(database: &str) -> Result<()> {
     let conn = db::open(database);
 
     println!("\n=== STATE ===");
-    let mut stmt =
-        conn.prepare("SELECT hash, name, status, progress, in_qbit, files_deleted FROM state")?;
+    let mut stmt = conn.prepare(
+        "SELECT hash, name, status, progress, in_qbit, files_deleted FROM state"
+    )?;
     let mut rows = stmt.query([])?;
-    let mut count = 0;
+    let mut state = Vec::new();
     while let Some(row) = rows.next()? {
         let hash: String = row.get(0)?;
         let name: String = row.get(1)?;
@@ -38,44 +64,48 @@ pub fn print_content(database: &str) -> Result<()> {
         let progress: f64 = row.get(3)?;
         let in_qbit: i32 = row.get(4)?;
         let files_deleted: i32 = row.get(5)?;
-        let mut tags = String::new();
+        let mut tags = Vec::new();
         if in_qbit == 0 {
-            tags.push_str(" [removed from qBit]");
+            tags.push("removed from qBit");
         }
         if files_deleted != 0 {
-            tags.push_str(" [files deleted]");
+            tags.push("files deleted");
         }
-        println!(
-            "  [{}] {} — {} ({:.0}%){}",
-            hash.get(..8).unwrap_or(&hash),
+        state.push(StateRow {
+            hash: hash.get(..8).unwrap_or(&hash).to_string(),
             name,
             status,
-            progress * 100.0,
-            tags
-        );
-        count += 1;
+            progress: format!("{:.0}%", progress * 100.0),
+            tags: tags.join(", "),
+        });
     }
-    if count == 0 {
+    if state.is_empty() {
         println!("  (empty)");
+    } else {
+        println!("{}", Table::new(state));
     }
 
     println!("\n=== PENDING ===");
-    let mut stmt = conn.prepare("SELECT tag, url, remote_host, remote_path FROM pending")?;
+    let mut stmt = conn.prepare(
+        "SELECT tag, url, remote_host, remote_path FROM pending"
+    )?;
     let mut rows = stmt.query([])?;
-    let mut count = 0;
+    let mut pending = Vec::new();
     while let Some(row) = rows.next()? {
-        let tag: String = row.get(0)?;
-        let url: String = row.get(1)?;
-        let host: String = row.get(2)?;
-        let path: String = row.get(3)?;
-        println!("  [{}] {}", tag.get(..8).unwrap_or(&tag), url);
-        if !host.is_empty() {
-            println!("        → {}:{}", host, path);
-        }
-        count += 1;
+        pending.push(PendingRow {
+            tag: row.get::<_, String>(0)?
+                .get(..8)
+                .unwrap_or(&row.get::<_, String>(0)?)
+                .to_string(),
+            url: row.get(1)?,
+            remote_host: row.get(2)?,
+            remote_path: row.get(3)?,
+        });
     }
-    if count == 0 {
+    if pending.is_empty() {
         println!("  (empty)");
+    } else {
+        println!("{}", Table::new(pending));
     }
 
     println!();
