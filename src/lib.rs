@@ -5,6 +5,7 @@ extern crate core;
 use actix_web::{App, HttpServer, web};
 use std::sync::Arc;
 use tokio::sync::RwLock;
+use tokio::time::{sleep, Duration};
 
 mod api;
 mod config;
@@ -95,14 +96,29 @@ pub async fn start() -> std::io::Result<()> {
     );
     let pending: config::settings::PendingMap = Arc::new(RwLock::new(initial_pending));
 
-    let client = match squire::qb::client(&config).await {
-        Ok(client) => client,
-        Err(_) => {
+    let mut client = None;
+    let max = 6;
+    for idx in 1..max {
+        match squire::qb::client(&config).await {
+            Ok(c) => {
+                client = Some(c);
+                break;
+            }
+            Err(e) => {
+                let sleeper = idx * 3;
+                log::error!("Authentication attempt {}/{} failed: {:?}; retrying in {}s", idx, max - 1, e.body(), sleeper);
+                sleep(Duration::from_secs(sleeper)).await;
+            }
+        }
+    }
+    let client = match client {
+        Some(c) => c,
+        None => {
             if logout_vpn {
                 vpn::connect::logout().await;
             }
-            error!("Failed to authenticate qBittorrent");
-        }
+            error!("Failed to authenticate qBittorrent after 5 attempts")
+        },
     };
     let db_conn = Arc::new(std::sync::Mutex::new(db_conn));
     squire::background::spawn_worker(client, pending.clone(), config.clone(), db_conn.clone());
