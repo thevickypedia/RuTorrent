@@ -15,6 +15,7 @@ mod search;
 mod squire;
 mod swagger;
 mod vpn;
+mod qbit;
 
 use output::display;
 
@@ -80,6 +81,7 @@ pub async fn start() -> std::io::Result<()> {
     let host = config.host.clone();
     let port = config.port;
     let workers = config.workers;
+    let qbit_sessions = qbit::auth::Sessions::default();
 
     log::info!(
         "Starting server on: http://{}:{} with {} workers",
@@ -94,6 +96,8 @@ pub async fn start() -> std::io::Result<()> {
             .app_data(web::Data::new(config.clone()))
             .app_data(web::Data::new(db_conn.clone()))
             .app_data(web::Data::new(metadata.clone()))
+            .app_data(web::Data::new(qbit_sessions.clone()))
+            .app_data(web::PayloadConfig::new(32 * 1024 * 1024))
             // API
             .route("/status", web::get().to(api::base::status))
             .route("/health", web::get().to(api::base::status))
@@ -112,6 +116,13 @@ pub async fn start() -> std::io::Result<()> {
             .route("/torrent", web::delete().to(api::torrent::delete))
             .route("/torrent", web::post().to(api::torrent::retry))
             .route("/torrent", web::patch().to(api::torrent::pause))
+            // qBittorrent v2 API compatibility (Sonarr/Radarr)
+            .route("/api/v2/auth/login", web::post().to(qbit::auth::login))
+            .route("/api/v2/auth/logout", web::post().to(qbit::auth::logout))
+            .route("/api/v2/torrents/add", web::post().to(qbit::handlers::add))
+            .route("/api/v2/torrents/info", web::get().to(qbit::handlers::info))
+            .route("/api/v2/torrents/delete", web::post().to(qbit::handlers::delete))
+            .route("/api/v2/{tail:.*}", web::route().to(qbit::handlers::proxy))
             // VPN
             .route("/vpn", web::get().to(api::vpn::get))
             .route("/vpn", web::post().to(api::vpn::connect))
