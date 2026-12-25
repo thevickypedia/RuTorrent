@@ -174,7 +174,7 @@ pub async fn handle_response(
             }
 
             // qBittorrent success contract
-            if !body.trim().is_empty() && body.trim() != "Ok." {
+            if !body.trim().is_empty() && body.to_uppercase().contains("OK") {
                 return Err(HttpResponse::BadRequest().body(body));
             }
 
