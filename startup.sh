@@ -51,3 +51,9 @@ WebUI\Username=${username}
 WebUI\Password_PBKDF2="@ByteArray(${salt_b64}:${key_b64})"
 WebUI\APIKey=${apikey}
 EOF
+
+# Build from local repo
+docker build -t thevickypedia/rutorrent .
+
+# Run the entire stack (qBit + rutorrent + tor)
+docker-compose up -d

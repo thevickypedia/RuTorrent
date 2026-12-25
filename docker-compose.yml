@@ -17,6 +17,12 @@ services:
         source: ./qbit.conf
         target: /config/qBittorrent/qBittorrent.conf
         read_only: false
+    deploy:
+      # 'reservations' key is supported only in swarm mode
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
     restart: unless-stopped
   rutorrent:
     depends_on:
@@ -31,16 +37,18 @@ services:
     volumes:
       - "${SAVE_PATH:-$HOME/Downloads/RuTorrent}:/downloads"
       - ./logs:/logs
+      - ./data:/data
       - ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
       - ~/.ssh/known_hosts:/root/.ssh/known_hosts:ro
-      - type: bind
-        source: "${HINTS:-./hints.json}"
-        target: "/hints.json"
-        bind:
-          create_host_path: false
       # Mullvad VPN mapping is only for linux machines
       - /var/run/mullvad-vpn:/var/run/mullvad-vpn
-      - /usr/local/bin/mullvad:/usr/bin/mullvad:ro
+      - /usr/bin/mullvad:/usr/bin/mullvad:ro
+    deploy:
+      # 'reservations' key is supported only in swarm mode
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     restart: unless-stopped
   tor:
     image: dockurr/tor
@@ -48,3 +56,9 @@ services:
     restart: unless-stopped
     ports:
       - "9050:9050"
+    deploy:
+      # 'reservations' key is supported only in swarm mode
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 256M
