@@ -156,7 +156,7 @@ pub async fn start() -> std::io::Result<()> {
             .route("/torrent", web::get().to(api::torrent::get))
             .route("/torrent", web::put().to(api::torrent::put))
             .route("/torrent", web::delete().to(api::torrent::delete))
-            .route("/torrent", web::post().to(api::torrent::retry))
+            .route("/torrent", web::post().to(api::torrent::update))
             .route("/torrent", web::patch().to(api::torrent::pause))
             // VPN
             .route("/vpn", web::get().to(api::vpn::get))

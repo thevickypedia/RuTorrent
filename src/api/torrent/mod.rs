@@ -396,7 +396,7 @@ pub async fn delete(
     HttpResponse::Ok().body(fin)
 }
 
-/// API endpoint to RETRY a failed download OR transfer.
+/// API endpoint to update an existing torrent in the database.
 ///
 /// # Arguments
 ///
@@ -405,7 +405,18 @@ pub async fn delete(
 /// * `pending` - Reference to the `PendingMap` object (used for `redownload`).
 /// * `config` - Reference to the `Config` object.
 /// * `db_connection` - Database connection received through app data (used for `redownload`).
-/// * `body` - Request body that takes `RetryTorrentRequest` object.
+/// * `body` - Request body that takes `UpdateTorrentRequest` object.
+///
+/// #### Sample Request (update an in-progress item)
+/// ```shell
+/// curl -X POST localhost:3000/torrent \
+///   -H "Content-Type: application/json" \
+///   -d '{
+///     "hash": "2C..85",
+///     "delete_after_copy": true,
+///     "remote_path": "/Users/admin/newPath"
+///   }'
+/// ```
 ///
 /// #### Sample Request (retry the transfer using existing local files)
 /// ```shell
@@ -435,7 +446,7 @@ pub async fn delete(
 /// ```
 ///
 /// #### Status
-/// * `200`: Retry (or re-download) queued.
+/// * `200`: Updated [or] retry queued [or] re-download queued.
 /// * `400`: Torrent is not in a retriable state.
 /// * `404`: Torrent not found in state.
 ///
@@ -446,19 +457,19 @@ pub async fn delete(
     post,
     tag = "Torrent",
     path = "/torrent",
-    request_body = api::schema::RetryTorrentRequest,
+    request_body = api::schema::UpdateTorrentRequest,
     responses(
-        (status = 200, description = "Retry queued", body = String),
+        (status = 200, description = "Update response", body = String),
         (status = 400, description = "Not in a retriable state", body = String),
         (status = 404, description = "Not found", body = String),
     )
 )]
-pub async fn retry(
+pub async fn update(
     request: HttpRequest,
     pending: web::Data<config::settings::PendingMap>,
     config: web::Data<config::env::Config>,
     db_connection: web::Data<config::settings::DBConnection>,
-    mut body: web::Json<api::schema::RetryTorrentRequest>,
+    mut body: web::Json<api::schema::UpdateTorrentRequest>,
 ) -> impl Responder {
     if !api::squire::authenticator(&request, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");

@@ -93,14 +93,14 @@ pub fn upsert(conn: &Connection, hash: &str, entry: &config::settings::RsyncTrac
 /// # Arguments
 ///
 /// * `conn` - Active SQLite database connection.
-/// * `item` - The `RetryTorrentRequest` data to update.
+/// * `item` - The `UpdateTorrentRequest` data to update.
 ///
 /// # Returns
 ///
 /// Returns a `rusqlite::Result<()>` object.
 pub fn update_in_progress(
     conn: &Connection,
-    item: &api::schema::RetryTorrentRequest,
+    item: &api::schema::UpdateTorrentRequest,
 ) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE state SET remote_host = ?1, remote_user = ?2, remote_path = ?3,

@@ -54,11 +54,11 @@ pub struct PutTorrentRequest {
     pub delete_after_copy: bool,
 }
 
-/// ### RetryTorrentRequest
-/// Represents an incoming request to retry a failed copy, or trigger a fresh
-/// re-download followed by a fresh rsync transfer.
+/// ### UpdateTorrentRequest
+/// Represents an incoming request to update an in-progress item,
+/// retry a failed copy, or trigger a fresh download followed by a fresh rsync transfer.
 #[derive(ToSchema, Clone, serde::Serialize, serde::Deserialize)]
-pub struct RetryTorrentRequest {
+pub struct UpdateTorrentRequest {
     pub hash: String,
     /// When `true`, deletes any existing local files (if present) and starts
     /// a brand-new download from the original torrent URL, followed by a

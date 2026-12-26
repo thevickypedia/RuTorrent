@@ -208,7 +208,7 @@ docker run -d \
         }
       ]'
     ```
-3. `POST /torrent` - Retry a failed download/transfer.
+3. `POST /torrent` - Update an in-progress torrent or retry a failed download/transfer.
     ```shell
     curl -X POST localhost:3000/torrent \
       -H "Content-Type: application/json" \

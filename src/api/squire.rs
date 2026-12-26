@@ -249,7 +249,7 @@ pub async fn resolve_payload(
 /// # Arguments
 ///
 /// * `conn` - Active SQLite database connection.
-/// * `new_entry` - The `RetryTorrentRequest` data to update.
+/// * `new_entry` - The `UpdateTorrentRequest` data to update.
 /// * `existing` - The existing `PutTorrentRequest` data stored in the database.
 ///
 /// # Returns
@@ -257,12 +257,12 @@ pub async fn resolve_payload(
 /// Returns a `HttpResponse` object.
 pub fn update_entry_in_progress(
     conn: &rusqlite::Connection,
-    new_entry: &api::schema::RetryTorrentRequest,
+    new_entry: &api::schema::UpdateTorrentRequest,
     existing: &api::schema::PutTorrentRequest,
 ) -> HttpResponse {
     // Blank / zero keeps the stored value
     let pick = |new: &str, old: &str| if new.is_empty() { old.to_string() } else { new.to_string() };
-    let payload = api::schema::RetryTorrentRequest {
+    let payload = api::schema::UpdateTorrentRequest {
         hash: new_entry.hash.clone(),
         redownload: false,
         remote_host: pick(&new_entry.remote_host, &existing.remote_host),
@@ -300,7 +300,7 @@ pub fn update_entry_in_progress(
 /// * `pending` - Reference to the `PendingMap` object.
 /// * `config` - Reference to the `Config` object.
 /// * `db_connection` - Database connection received through app data.
-/// * `opts` - The parsed `RetryTorrentRequest` (with `redownload == true`).
+/// * `opts` - The parsed `UpdateTorrentRequest` (with `redownload == true`).
 ///
 /// # Returns
 ///
@@ -309,7 +309,7 @@ pub async fn redownload_torrent(
     pending: web::Data<config::settings::PendingMap>,
     config: web::Data<config::env::Config>,
     db_connection: web::Data<config::settings::DBConnection>,
-    opts: api::schema::RetryTorrentRequest,
+    opts: api::schema::UpdateTorrentRequest,
 ) -> HttpResponse {
     // Find the tracked entry and its originally stored URL/save path.
     let (name, mut put_item) = {

@@ -19,7 +19,7 @@ use utoipa_swagger_ui::SwaggerUi;
         api::torrent::put,
         api::torrent::pause,
         api::torrent::delete,
-        api::torrent::retry,
+        api::torrent::update,
 
         api::vpn::get,
         api::vpn::connect,
@@ -30,7 +30,7 @@ use utoipa_swagger_ui::SwaggerUi;
         schemas(
             api::schema::PutTorrentRequest,
             api::schema::PutTorrentResponse,
-            api::schema::RetryTorrentRequest,
+            api::schema::UpdateTorrentRequest,
             api::schema::GetTorrentResponse,
             api::schema::SearchTorrentResponse,
             api::schema::MullvadResponse,
