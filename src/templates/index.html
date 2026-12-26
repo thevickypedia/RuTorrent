@@ -3164,7 +3164,11 @@
 
         const editBtn = $('infoEditBtn');
         editBtn.dataset.hash = row.dataset.hash;
-        editBtn.disabled = !String(e.status || '').toLowerCase().startsWith('downloading');
+        const state = String(e.status || 'unknown').toLowerCase();
+        editBtn.disabled = !state.startsWith('downloading');
+        editBtn.title = editBtn.disabled
+            ? `Editing is only available while downloading. For torrents in ${state} state, use the ⧉ icon.`
+            : '';
         openModal('infoModal');
     }
 
