@@ -1040,6 +1040,12 @@
             word-break: break-all;
         }
 
+        .info-row-disabled {
+            opacity: 0.4;
+            color: #888;
+            cursor: not-allowed;
+        }
+
         /* ══════════════════════════════
            SHARED: Toast
         ══════════════════════════════ */
@@ -3156,11 +3162,17 @@
             ['Files Deleted', e.files_deleted ? 'Yes' : 'No']
         ];
 
-        $('info-modal-body').innerHTML = rows.map(([label, val]) => `
-            <div class="info-row">
-                <span class="info-row-label">${label}</span>
-                <span class="info-row-value">${esc(val || '—')}</span>
-            </div>`).join('');
+        const rsyncEnabled = !!(e.remote_host && e.remote_path && e.remote_username);
+        $('info-modal-body').innerHTML = rows.map(([label, val]) => {
+            const isRsyncRow = ['Remote Host', 'Remote User', 'Remote Path', 'Timeout'].includes(label);
+            const disabled = isRsyncRow && !rsyncEnabled;
+            return `
+        <div class="info-row ${disabled ? 'info-row-disabled' : ''}"
+             ${disabled ? 'title="Remote transfer settings were not configured."' : ''}>
+            <span class="info-row-label">${label}</span>
+            <span class="info-row-value">${esc(val || '—')}</span>
+        </div>`;
+        }).join('');
 
         const editBtn = $('infoEditBtn');
         editBtn.dataset.hash = row.dataset.hash;
