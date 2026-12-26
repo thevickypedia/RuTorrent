@@ -244,6 +244,50 @@ pub async fn resolve_payload(
     ret
 }
 
+/// API helper function to update an in-progress torrent.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+/// * `new_entry` - The `RetryTorrentRequest` data to update.
+/// * `existing` - The existing `PutTorrentRequest` data stored in the database.
+///
+/// # Returns
+///
+/// Returns a `HttpResponse` object.
+pub fn update_entry_in_progress(
+    conn: &rusqlite::Connection,
+    new_entry: &api::schema::RetryTorrentRequest,
+    existing: &api::schema::PutTorrentRequest,
+) -> HttpResponse {
+    // Blank / zero keeps the stored value
+    let pick = |new: &str, old: &str| if new.is_empty() { old.to_string() } else { new.to_string() };
+    let payload = api::schema::RetryTorrentRequest {
+        hash: new_entry.hash.clone(),
+        redownload: false,
+        remote_host: pick(&new_entry.remote_host, &existing.remote_host),
+        remote_username: pick(&new_entry.remote_username, &existing.remote_username),
+        remote_path: pick(&new_entry.remote_path, &existing.remote_path),
+        rsync_timeout: if new_entry.rsync_timeout == 0 {
+            existing.rsync_timeout
+        } else {
+            new_entry.rsync_timeout
+        },
+        delete_after_copy: new_entry.delete_after_copy,
+    };
+    match database::db::update_in_progress(conn, &payload) {
+        Ok(_) => {
+            let fin = format!("Updated in-progress torrent [{}]", payload.hash);
+            log::info!("{}", fin);
+            HttpResponse::Ok().json(fin)
+        },
+        Err(e) => {
+            log::error!("Failed to update in-progress for {}: {}", payload.hash, e);
+            HttpResponse::InternalServerError().body(format!("Failed to update: {e}"))
+        }
+    }
+}
+
 /// Deletes any existing local files for a tracked torrent (if present), then
 /// re-adds it to qBittorrent from its originally stored URL to start a fresh
 /// download. Once that download completes, the normal background worker

@@ -486,7 +486,11 @@ pub async fn retry(
                 | config::settings::Status::Failed
                 | config::settings::Status::Transferred => {
                     (entry.name, entry.put_item, entry.files_deleted)
-                }
+                },
+                config::settings::Status::Downloading(p) => {
+                    log::info!("Update requested for {} when downloading was at {}", body.hash, p);
+                    return api::squire::update_entry_in_progress(&conn, &body, &entry.put_item);
+                },
                 _ => return HttpResponse::BadRequest().body("Torrent is not in a retriable state"),
             },
         }

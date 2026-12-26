@@ -88,6 +88,35 @@ pub fn upsert(conn: &Connection, hash: &str, entry: &config::settings::RsyncTrac
     }
 }
 
+/// Update an in-progress torrent entry in the `state` table.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+/// * `item` - The `RetryTorrentRequest` data to update.
+///
+/// # Returns
+///
+/// Returns a `rusqlite::Result<()>` object.
+pub fn update_in_progress(
+    conn: &Connection,
+    item: &api::schema::RetryTorrentRequest,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE state SET remote_host = ?1, remote_user = ?2, remote_path = ?3,
+         rsync_timeout = ?4, delete_after_copy = ?5 WHERE hash = ?6",
+        params![
+            item.remote_host,
+            item.remote_username,
+            item.remote_path,
+            item.rsync_timeout,
+            item.delete_after_copy as i32,
+            item.hash,
+        ],
+    )?;
+    Ok(())
+}
+
 /// Inserts or replaces a pending transfer entry in the `pending` table.
 ///
 /// # Arguments
