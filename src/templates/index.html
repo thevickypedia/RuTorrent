@@ -2295,6 +2295,7 @@
         </div>
         <div id="info-modal-body" style="font-size:0.78rem; line-height:1.8; color:var(--text);"></div>
         <div class="modal-footer">
+            <button class="btn btn-primary" disabled id="infoEditBtn" style="margin-right:auto;">Edit</button>
             <button class="btn btn-ghost" data-close-modal>Close</button>
         </div>
     </div>
@@ -3161,8 +3162,20 @@
                 <span class="info-row-value">${esc(val || '—')}</span>
             </div>`).join('');
 
+        const editBtn = $('infoEditBtn');
+        editBtn.dataset.hash = row.dataset.hash;
+        editBtn.disabled = !String(e.status || '').toLowerCase().startsWith('downloading');
         openModal('infoModal');
     }
+
+    $('infoEditBtn').addEventListener('click', () => {
+        const hash = $('infoEditBtn').dataset.hash;
+        const entry = torrentsData[hash];
+        if (!entry) return;
+        closeModal('infoModal');
+        transferHash = hash;
+        openTransfer('edit', {source: entry.name, entry});
+    });
 
     // ── Pause / Resume ──
     async function togglePause(btn, row, pause) {
@@ -3251,7 +3264,11 @@
         retry: {
             title: 'Retry', sourceLabel: 'Torrent', sourceReadonly: true,
             savePath: false, retryMode: true
-        }
+        },
+        edit: {
+            title: 'Edit Torrent', sourceLabel: 'Torrent', sourceReadonly: true,
+            savePath: false, retryMode: false, update: true, submit: 'Update →'
+        },
     };
 
     let transferMode = null;
@@ -3344,7 +3361,13 @@
 
         let request, busyLabel, successMsg, failPrefix;
 
-        if (cfg.retryMode) {
+        if (cfg.update) {
+            // In-progress edit: backend only updates the DB (blank/0 keeps stored values)
+            request = {method: 'POST', body: {hash: transferHash, redownload: false, ...remote}};
+            busyLabel = 'Updating…';
+            failPrefix = 'Update';
+            successMsg = `Updated: ${$('tf-source').value}`;
+        } else if (cfg.retryMode) {
             const redownload = $('tf-mode-redownload').checked;
             const name = $('tf-source').value;
             if (redownload && !confirm(
@@ -3381,7 +3404,7 @@
         try {
             const resp = await api('/torrent', request);
 
-            if (cfg.retryMode) {
+            if (cfg.retryMode || cfg.update) {
                 toast(successMsg, 'success');
             } else {
                 // Only one torrent is submitted at a time, so index 0 is safe
@@ -3395,7 +3418,7 @@
             closeModal('transferModal');
             refreshSoon();
         } catch (err) {
-            reportError(err, cfg.retryMode ? `${failPrefix} failed` : 'Download failed');
+            reportError(err, failPrefix ? `${failPrefix} failed` : 'Download failed');
         } finally {
             btn.disabled = false;
             // closeModal() clears transferMode on success; only relabel if the modal is still open
