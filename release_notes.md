@@ -1,6 +1,38 @@
 Release Notes
 =============
 
+v1.3.0 (12/26/2026)
+-------------------
+- [d80797f](https://github.com/thevickypedia/RuTorrent/commit/d80797f4499c8fb9a00a0e0c2b227b545b32d434) chore: Release ``v1.3.0``
+- [b68c59d](https://github.com/thevickypedia/RuTorrent/commit/b68c59d5d604caea8ec0decf62123a1a03389be7) style: Show a tooltip in the info modal when rsync is not configured
+- [25c5bbb](https://github.com/thevickypedia/RuTorrent/commit/25c5bbb88941a3f1829500501c9a6f497acfb97b) style: Show a tooltip when edit button on info modal is disabled
+- [2378351](https://github.com/thevickypedia/RuTorrent/commit/2378351bebc170619310ef48aa5a8442c6f7df14) style: Set default sort option to ``added`` in descending order
+- [784d16b](https://github.com/thevickypedia/RuTorrent/commit/784d16b691f66c87d0b5cc0c800210e81fd50464) feat: Allow update options for downloading torrents from the UI layer
+- [6ad0365](https://github.com/thevickypedia/RuTorrent/commit/6ad03654310192b3072144608b332acfa90238aa) refactor: Change ``RetryTorrentRequest`` to ``UpdateTorrentRequest``
+- [ea4b958](https://github.com/thevickypedia/RuTorrent/commit/ea4b95896af728edd9c21eafeeb9d1df4cb7a26b) feat: Update the API to support retry request to update an in-progress item in the database
+- [1d80912](https://github.com/thevickypedia/RuTorrent/commit/1d8091225a792696902a764fc2a054e048e62534) feat: Update docker compose and helper scripts
+- [b8646f6](https://github.com/thevickypedia/RuTorrent/commit/b8646f64f13841f882c549c42c82fb8ce52d1c1a) perf: Loop through qbit login errors with a max threshold instead of panicking on the first failure during startup
+- [a1472b9](https://github.com/thevickypedia/RuTorrent/commit/a1472b932833827e8043a03059947d005139201b) refactor: Alter the output format for helper function that prints the db contents
+- [df99d3b](https://github.com/thevickypedia/RuTorrent/commit/df99d3be36bb62081497e2ab7ede82fce633c0ae) style: Print database helper in a table format
+- [4254427](https://github.com/thevickypedia/RuTorrent/commit/4254427f06ec8f7a0358693593a461e2b7071ba5) refactor: Move startup warnings to lib.rs
+- [5ba0539](https://github.com/thevickypedia/RuTorrent/commit/5ba0539348dc8313f7536b7f2c2390da4fbb9ba9) feat: Include a new config var for database filepath
+- [6618b1b](https://github.com/thevickypedia/RuTorrent/commit/6618b1b66ccf2999a012c77e9de0769b8781c2b6) revert: Rollback support for *arr stack
+- [fd19a55](https://github.com/thevickypedia/RuTorrent/commit/fd19a5547eca15025f20f19496fc7216c3cca6d8) feat: Integrate a qBit API proxy interface to support the *arr stack
+- [5651cfd](https://github.com/thevickypedia/RuTorrent/commit/5651cfd7765265c6f2d97e3095810145b3b93e16) feat: Bind mullvad binary for VPN features and support hints in docker context
+- [522d66a](https://github.com/thevickypedia/RuTorrent/commit/522d66ad21f6a08d3f72b04e9e546e911af3f5bb) feat: Create an option to log in/out of mullvad during application startup/shutdown
+- [eb9073f](https://github.com/thevickypedia/RuTorrent/commit/eb9073f1babb55a328382d6fbff170ee1d382f36) feat: Expose application's ``SAVE_PATH`` for docker context and update tor image
+- [5cb1b11](https://github.com/thevickypedia/RuTorrent/commit/5cb1b1175927d9519869d7ea5b7e28ff1bb30e29) fix: Fix silent failures on ntfy notifications
+- [4fe2515](https://github.com/thevickypedia/RuTorrent/commit/4fe25154faeef48fdfd3e61ff71300b666a2433e) feat: Add ``/downloads`` location in ``startup.sh`` for docker context
+- [a17ac57](https://github.com/thevickypedia/RuTorrent/commit/a17ac5755af44b22158e286e8e30230f6cbc0ca1) fix: Avoid failing on success match for qBit login response
+- [43adb77](https://github.com/thevickypedia/RuTorrent/commit/43adb772656278acd6bab69d38f0f2c55065bcb9) fix: Avoid remote qBit warning banner for docker runs
+- [c53746d](https://github.com/thevickypedia/RuTorrent/commit/c53746d90efbc0dd3ad724d35d5ab07bd1e6ff8d) perf: Mount a cache volume for docker to speed up local builds
+- [b281f84](https://github.com/thevickypedia/RuTorrent/commit/b281f84d4a4abb9b4dfa16820b2f5548a5a6e97e) ci: Add a new workflow to release docker image to docker hub
+- [555aeb9](https://github.com/thevickypedia/RuTorrent/commit/555aeb9dec1a1edbb4c74832763774140d0be495) feat: Handle all docker containers from a single orchestration file
+- [87c686a](https://github.com/thevickypedia/RuTorrent/commit/87c686a4f2f8dfb85bebba42d0670eb2abc579a3) chore: Add startup script and docker-compose for qBit
+- [fd79800](https://github.com/thevickypedia/RuTorrent/commit/fd79800bdcb89a7d9a1a74d8c15658aa8371f35b) chore: Bump dependencies
+- [e87dde6](https://github.com/thevickypedia/RuTorrent/commit/e87dde602e0a75dfd937ff9749611a77c1b83db3) refactor: Update styling for components in openapi
+- [0274b32](https://github.com/thevickypedia/RuTorrent/commit/0274b3299af187717ed7c03c673d28d3c3d7db4a) chore: Update release notes for v1.2.0
+
 v1.2.0 (11/22/2026)
 -------------------
 - [e369522](https://github.com/thevickypedia/RuTorrent/commit/e369522655b52ddbd21634e65c11ec346d21d789) chore: Release ``v1.2.0``
