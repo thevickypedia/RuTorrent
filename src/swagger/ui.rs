@@ -1,6 +1,7 @@
 use sha2::{Digest, Sha256, Sha512};
 use crate::{config, database, squire};
 use actix_web::{HttpRequest, HttpResponse, Responder, web};
+use actix_web::cookie::{Cookie, time::OffsetDateTime};
 use base64::{Engine as _, engine::general_purpose};
 use serde_json::json;
 use rand::Rng;
@@ -63,6 +64,17 @@ pub fn validate_bearer_token(token: &str, config: &config::env::Config) -> bool 
     let username = auth_parts[0].to_string();
     let signature = auth_parts[1].to_string();
     let timestamp = auth_parts[2].to_string();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    match timestamp.parse::<i64>() {
+        Ok(ts) if (now - ts).abs() <= 60 => {}
+        _ => {
+            log::warn!("Bearer token timestamp outside the allowed window");
+            return false;
+        }
+    }
     if squire::misc::constant_time_eq(&username, &config.username) {
         let message = format!("{}{}{}", config.username, config.password, timestamp);
         let hash = Sha512::digest(message.as_bytes());
@@ -135,9 +147,20 @@ pub async fn authenticator(
             return HttpResponse::InternalServerError().finish()
         };
         let session_hash = Sha256::digest(session_token.as_bytes());
-        return match database::db::insert_session(&conn, &session_hash, 300) {
+        return match database::db::insert_session(&conn, &session_hash, config.session_timeout as i64) {
             Ok(_) => {
-                HttpResponse::Ok().json(json!({ "session_token": session_token }))
+                let secure = request.connection_info().scheme() == "https";
+                let duration = actix_web::cookie::time::Duration::seconds(config.session_timeout as i64);
+                let expires_at = OffsetDateTime::now_utc() + duration;
+                let cookie = Cookie::build("session_token", session_token.clone())
+                    .http_only(true)
+                    .secure(secure)
+                    .expires(expires_at)
+                    .max_age(duration)
+                    .same_site(actix_web::cookie::SameSite::Strict)
+                    .path("/")
+                    .finish();
+                HttpResponse::Ok().cookie(cookie).json(json!({ "expires_at": expires_at.unix_timestamp() }))
             }
             Err(err) => {
                 log::error!("Database error: {}", err);
@@ -153,25 +176,28 @@ pub async fn deauthenticate(
     request: HttpRequest,
     db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    let host = request.connection_info().host().to_owned();
-    if let Some(session_token_header) = request.headers().get("session_token") {
-        log::trace!("logout request for session_token received from: {host}");
-        let session_token = session_token_header.to_str().unwrap();
-        let token_hash = Sha256::digest(session_token.as_bytes());
-        let Ok(conn) = db_connection.lock() else {
-            log::error!("Failed to lock database connection");
-            return HttpResponse::InternalServerError().finish()
-        };
-        return match database::db::delete_session(&conn, &token_hash) {
-            Ok(_) => {
-                log::info!("Session cleared");
-                HttpResponse::Ok().finish()
-            }
-            Err(err) => {
-                log::error!("Database error: {}", err);
-                HttpResponse::InternalServerError().finish()
-            }
+    let Some(cookie) = request.cookie("session_token") else {
+        return HttpResponse::Unauthorized().finish();
+    };
+    let token_hash = Sha256::digest(cookie.value().as_bytes());
+    let Ok(conn) = db_connection.lock() else {
+        log::error!("Failed to lock database connection");
+        return HttpResponse::InternalServerError().finish();
+    };
+    match database::db::delete_session(&conn, &token_hash) {
+        Ok(_) => {
+            log::info!("Session cleared");
+            let mut removal = Cookie::build("session_token", "")
+                .path("/")
+                .http_only(true)
+                .same_site(actix_web::cookie::SameSite::Strict)
+                .finish();
+            removal.make_removal();
+            HttpResponse::Ok().cookie(removal).finish()
+        }
+        Err(err) => {
+            log::error!("Database error: {}", err);
+            HttpResponse::InternalServerError().finish()
         }
     }
-    HttpResponse::Unauthorized().finish()
 }

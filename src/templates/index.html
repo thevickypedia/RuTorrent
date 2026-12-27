@@ -2438,7 +2438,6 @@
     const $ = id => document.getElementById(id);
     const isDashActive = () => $('dashView').classList.contains('active');
 
-    let sessionToken = sessionStorage.getItem('sessionToken') || '';
     let selectedHashes = new Set();
     let torrentsData = {};
     let pollTimer = null;
@@ -2446,8 +2445,6 @@
     let sessionCountdown = null;
     let sessionExpiresAt = Number(sessionStorage.getItem('sessionExpiresAt')) || 0;
     const timeout = 3 * 1000;               // default per-request timeout
-    // TODO: Move this to be controlled at the server side
-    const sessionExpiry = 30 * 60 * 1000;   // 30 min session
 
     // Sort state for the dashboard and the explore table
     const dashSort = {
@@ -2459,16 +2456,12 @@
     class AuthError extends Error {
     }
 
-    function authHeaders() {
-        return {'Content-Type': 'application/json', 'session_token': sessionToken};
-    }
-
     // Single place for auth headers, timeout, 401 handling and error messages.
     // Throws AuthError after handleUnauth() on 401; other failures throw Error with a readable message.
     async function api(path, {method = 'GET', body, timeout: ms = timeout} = {}) {
         const resp = await fetch(path, {
             method,
-            headers: authHeaders(),
+            headers: {'Content-Type': 'application/json'},
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: AbortSignal.timeout(ms)
         });
@@ -2585,7 +2578,7 @@
 
     // Only the dashboard polls; Explore and the login view never restart it.
     function resumePollingAfterModal() {
-        if (sessionToken && isDashActive() && !document.querySelector('.modal-backdrop.open')) startPolling();
+        if (isDashActive() && !document.querySelector('.modal-backdrop.open')) startPolling();
     }
 
     // Re-fetch shortly after an action, if the dashboard is what the user is looking at.
@@ -2608,18 +2601,22 @@
     }
 
     function updateSessionRemaining() {
-        const totalSeconds = Math.floor(Math.max(0, sessionExpiresAt - Date.now()) / 1000);
-        const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-        const seconds = String(totalSeconds % 60).padStart(2, '0');
-        $('sessionRemaining').textContent = `Session: ${minutes}:${seconds}`;
+        const totalSeconds = Math.floor(
+            Math.max(0, sessionExpiresAt - Date.now()) / 1000
+        );
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+        const time = hours > 0
+            ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+            : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        $('sessionRemaining').textContent = `Session: ${time}`;
     }
 
     function endSession() {
         stopPolling();
         clearInterval(sessionCountdown);
         sessionCountdown = null;
-        sessionToken = '';
-        sessionStorage.removeItem('sessionToken');
         sessionStorage.removeItem('sessionExpiresAt');
         selectedHashes.clear();
         updateDeleteButton();
@@ -2638,17 +2635,18 @@
     }
 
     async function logout() {
-        let serverLogout = false;
+        let ok = true;
         try {
-            await api('/deauthenticate', { method: 'POST' });
-            serverLogout = true
+            await api('/deauthenticate', {method: 'POST'});
         } catch (err) {
-            console.error('Logout failed:', err);
-            reportError(err, 'Failed to clear session');
+            if (!(err instanceof AuthError)) {
+                ok = false;
+                reportError(err, 'Failed to clear session');
+            }
         } finally {
             endSession();
             $('loginError').classList.remove('visible');
-            toast('Logged out', serverLogout ? 'info' : 'warning');
+            toast('Logged out', ok ? 'info' : 'warning');
         }
     }
 
@@ -2671,13 +2669,15 @@
     });
 
     // On load: if we have a valid stored session, go straight to the dashboard
-    if (sessionToken) {
+    if (sessionExpiresAt) {
         if (sessionExpiresAt > Date.now()) {
             showView('dashView');
             startSessionTimer();
             startDashboard();
         } else {
-            handleUnauth();
+            const hadSession = sessionExpiresAt > 0;
+            endSession();
+            if (hadSession) showLoginError('Session expired. Please log in again.');
         }
     }
 
@@ -2727,9 +2727,7 @@
 
             if (resp.ok) {
                 const data = await resp.json();
-                sessionToken = data.session_token;
-                sessionExpiresAt = Date.now() + sessionExpiry;
-                sessionStorage.setItem('sessionToken', sessionToken);
+                sessionExpiresAt = data.expires_at * 1000;  // backend sends Unix seconds
                 sessionStorage.setItem('sessionExpiresAt', `${sessionExpiresAt}`);
                 startSessionTimer();
                 showView('dashView');

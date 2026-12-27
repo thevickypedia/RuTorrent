@@ -17,39 +17,50 @@ use uuid::Uuid;
 /// # Returns
 ///
 /// Returns a boolean value to indicate the authentication status.
-pub fn authenticator(request: &HttpRequest, db_connection: &config::settings::DBConnection, config: &config::env::Config) -> bool {
+pub fn authenticator(
+    request: &HttpRequest,
+    db_connection: &config::settings::DBConnection,
+    config: &config::env::Config,
+) -> bool {
     let host = request.connection_info().host().to_owned();
+    // API key authentication
     if let Some(apikey) = request.headers().get("apikey") {
-        log::trace!("auth request for apikey received from: {host}");
-        apikey
+        log::trace!("Auth request for apikey received from: {host}");
+        return apikey
             .to_str()
-            .map(|apikey| squire::misc::constant_time_eq(apikey, &config.apikey))
-            .unwrap_or(false)
-    } else if let Some(session_token_header) = request.headers().get("session_token") {
-        log::trace!("auth request for session_token received from: {host}");
-        let session_token = session_token_header.to_str().unwrap();
-        let token_hash = Sha256::digest(session_token.as_bytes());
-        let Ok(conn) = db_connection.lock() else {
-            log::error!("Failed to lock database connection");
-            return false;
-        };
-        match database::db::get_session(&conn, &token_hash) {
-            Ok(_) => {
-                log::trace!("Session token found in database");
-                true
-            }
-            Err(rusqlite::Error::QueryReturnedNoRows) => {
-                log::warn!("Invalid or expired session");
-                false
-            }
-            Err(err) => {
-                log::error!("Database error: {}", err);
-                false
-            }
+            .map(|key| squire::misc::constant_time_eq(key, &config.apikey))
+            .unwrap_or(false);
+    }
+    // Session cookie authentication
+    let session_token = match request.cookies() {
+        Ok(cookies) => cookies.iter()
+            .find(|cookie| cookie.name() == "session_token")
+            .map(|cookie| cookie.value().to_string()),
+        Err(_) => None,
+    };
+    let Some(session_token) = session_token else {
+        log::warn!("Neither API key nor session cookie received");
+        return false;
+    };
+    log::trace!("Session authentication request received from: {host}");
+    let token_hash = Sha256::digest(session_token.as_bytes());
+    let Ok(conn) = db_connection.lock() else {
+        log::error!("Failed to lock database connection");
+        return false;
+    };
+    match database::db::get_session(&conn, &token_hash) {
+        Ok(_) => {
+            log::trace!("Session token validated");
+            true
         }
-    } else {
-        log::warn!("Neither auth headers were received");
-        false
+        Err(rusqlite::Error::QueryReturnedNoRows) => {
+            log::warn!("Invalid or expired session");
+            false
+        }
+        Err(err) => {
+            log::error!("Database error: {err}");
+            false
+        }
     }
 }
 

@@ -15,7 +15,9 @@ use std::str::FromStr;
 /// Returns a `u64` element.
 fn get_and_parse_timeout(key: &str, default: &str) -> u64 {
     let value = squire::misc::get_env_var(key, Some(default));
-    value.parse().unwrap_or(default.parse::<u64>().unwrap_or(1))
+    value.parse().unwrap_or_else(|err| {
+        error!("\nStartupError:\n\tInvalid timeout for '{}': '{}': {}", key, value, err);
+    })
 }
 
 /// ### LogOptions
@@ -54,6 +56,7 @@ pub struct Config {
     pub port: u16,
     pub username: String,
     pub password: String,
+    pub session_timeout: u64,
     pub database: String,
 
     pub apikey: String,
@@ -121,6 +124,10 @@ impl Config {
         };
         let username = squire::misc::get_env_var("username", None);
         let password = squire::misc::get_env_var("password", None);
+        let session_timeout = get_and_parse_timeout("session_timeout", "1800");
+        if session_timeout.lt(&300u64) || session_timeout.gt(&86_400u64) {
+            error!("'session_timeout' should be within 300 and 86_401 seconds")
+        }
         let database = squire::misc::get_env_var("database", Some("rutorrent.db"));
         if !database.ends_with(".db") {
             error!("\nStartupError:\n\t'database' must be a file ending in .db - received: {}\n", database);
@@ -249,6 +256,7 @@ impl Config {
             port,
             username,
             password,
+            session_timeout,
             database,
             apikey,
             workers,
