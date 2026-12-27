@@ -1071,17 +1071,16 @@
             max-width: 320px;
         }
 
-        .toast.error {
-            border-left-color: var(--error);
-        }
-
-        /* TODO: Change 'success' to info */
-        .toast.success {
+        .toast.info {
             border-left-color: var(--ok);
         }
 
         .toast.warning {
             border-left-color: var(--warn);
+        }
+
+        .toast.error {
+            border-left-color: var(--error);
         }
 
         @keyframes toastIn {
@@ -2649,7 +2648,7 @@
         } finally {
             endSession();
             $('loginError').classList.remove('visible');
-            toast('Logged out', serverLogout ? 'success' : 'warning');
+            toast('Logged out', serverLogout ? 'info' : 'warning');
         }
     }
 
@@ -2766,7 +2765,7 @@
         refreshInterval = Number(e.target.value);
         localStorage.setItem('refreshInterval', String(refreshInterval));
         startPolling();
-        toast('Refresh interval updated', 'success');
+        toast('Refresh interval updated');
     });
 
     async function fetchVersion() {
@@ -3016,7 +3015,7 @@
         try {
             activeSearchQuery = query;
             await fetchTorrents();
-            toast(query ? `Search applied: ${query}` : 'Search cleared', 'success');
+            toast(query ? `Search applied: ${query}` : 'Search cleared');
         } finally {
             setBusy(false);
         }
@@ -3235,7 +3234,7 @@
         btn.disabled = true;
         try {
             await api(`/torrent?hash=${encodeURIComponent(hash)}&pause=${pause}`, {method: 'PATCH'});
-            toast(`${pause ? 'Paused' : 'Resumed'}: ${name}`, 'success');
+            toast(`${pause ? 'Paused' : 'Resumed'}: ${name}`);
             refreshSoon();
         } catch (err) {
             reportError(err, 'Pause/resume failed');
@@ -3283,7 +3282,7 @@
                         `/torrent?hash=${encodeURIComponent(hash)}&delete-files=${includeFiles}`,
                         {method: 'DELETE'}
                     );
-                    toast(await resp.text(), resp.status === 200 ? 'success' : 'warning');
+                    toast(await resp.text(), resp.status === 200 ? 'info' : 'warning');
                 } catch (err) {
                     if (err instanceof AuthError) throw err;
                     throw new Error(`${name}: ${err.message}`);
@@ -3457,7 +3456,7 @@
             const resp = await api('/torrent', request);
 
             if (cfg.retryMode || cfg.update) {
-                toast(successMsg, 'success');
+                toast(successMsg);
             } else {
                 // Only one torrent is submitted at a time, so index 0 is safe
                 const {name, state} = (await resp.json())[0];
@@ -3465,7 +3464,7 @@
                     toast(`${name}: ${state}`, 'error');
                     return;
                 }
-                toast(`Queued: ${name}`, 'success');
+                toast(`Queued: ${name}`);
             }
             closeModal('transferModal');
             refreshSoon();
@@ -3692,7 +3691,7 @@
             const resp = await api(`/vpn?feature=${encodeURIComponent(name)}&switch=${target}`,
                 {method: 'PATCH', timeout: 120000});
             setVpnStatus(await resp.json());   // refreshes vpnActiveFeatures and the header
-            toast(`${label}: ${target ? 'on' : 'off'}`, 'success');
+            toast(`${label}: ${target ? 'on' : 'off'}`);
         } catch (err) {
             if (err instanceof AuthError) closeModal('vpnModal');
             else toast(err.message || `Failed to toggle ${label}`, 'error');
@@ -3765,8 +3764,7 @@
 
             toast(disconnecting
                     ? (blocked ? `VPN disconnected: ${LOCKED_DOWN_TEXT}` : `VPN disconnected: ${ip || 'IP unavailable'}`)
-                    : `VPN connected: ${location.hostname || payload.hostname || 'hostname unavailable'}, ${location.city || 'city unavailable'}, ${location.country || 'country unavailable'}`,
-                'success');
+                    : `VPN connected: ${location.hostname || payload.hostname || 'hostname unavailable'}, ${location.city || 'city unavailable'}, ${location.country || 'country unavailable'}`);
         } catch (err) {
             if (err instanceof AuthError) {
                 closeModal('vpnModal');
@@ -4032,7 +4030,7 @@
         }
         try {
             await navigator.clipboard.writeText(magnetLink);
-            toast('Copied to clipboard', 'success');
+            toast('Copied to clipboard');
         } catch {
             // Fallback for older browsers / insecure contexts
             const ta = document.createElement('textarea');
@@ -4043,7 +4041,7 @@
             ta.select();
             const copied = document.execCommand('copy');
             ta.remove();
-            toast(copied ? 'Copied to clipboard' : 'Failed to copy magnet link', copied ? 'success' : 'error');
+            toast(copied ? 'Copied to clipboard' : 'Failed to copy magnet link', copied ? 'info' : 'error');
         }
     }
 
