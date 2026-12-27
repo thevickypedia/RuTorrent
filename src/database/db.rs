@@ -391,6 +391,17 @@ pub fn insert_session(
     Ok(())
 }
 
+pub fn delete_session(
+    conn: &Connection,
+    session_hash: &[u8],
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "DELETE FROM session_manager
+        WHERE token_hash = ?1",
+        params![session_hash],
+    )
+}
+
 pub fn delete_expired_sessions(
     conn: &Connection,
 ) -> rusqlite::Result<usize> {

@@ -150,7 +150,9 @@ async fn clear_expired_sessions(
     };
     match database::db::delete_expired_sessions(&conn) {
         Ok(deleted) => {
-            log::info!("Deleted {} expired sessions", deleted);
+            if deleted != 0 {
+                log::info!("Deleted {} expired sessions", deleted);
+            }
         }
         Err(rusqlite::Error::QueryReturnedNoRows) => {}
         Err(err) => {

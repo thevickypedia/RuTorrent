@@ -148,3 +148,30 @@ pub async fn authenticator(
     log::warn!("Username and password do not match");
     HttpResponse::Unauthorized().finish()
 }
+
+pub async fn deauthenticate(
+    request: HttpRequest,
+    db_connection: web::Data<config::settings::DBConnection>,
+) -> impl Responder {
+    let host = request.connection_info().host().to_owned();
+    if let Some(session_token_header) = request.headers().get("session_token") {
+        log::trace!("logout request for session_token received from: {host}");
+        let session_token = session_token_header.to_str().unwrap();
+        let token_hash = Sha256::digest(session_token.as_bytes());
+        let Ok(conn) = db_connection.lock() else {
+            log::error!("Failed to lock database connection");
+            return HttpResponse::InternalServerError().finish()
+        };
+        return match database::db::delete_session(&conn, &token_hash) {
+            Ok(_) => {
+                log::info!("Session cleared");
+                HttpResponse::Ok().finish()
+            }
+            Err(err) => {
+                log::error!("Database error: {}", err);
+                HttpResponse::InternalServerError().finish()
+            }
+        }
+    }
+    HttpResponse::Unauthorized().finish()
+}

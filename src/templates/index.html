@@ -1075,6 +1075,7 @@
             border-left-color: var(--error);
         }
 
+        /* TODO: Change 'success' to info */
         .toast.success {
             border-left-color: var(--ok);
         }
@@ -2637,11 +2638,19 @@
         showLoginError('Session expired. Please log in again.');
     }
 
-    function logout() {
-        // TODO: Make an API call to delete token from the DB
-        endSession();
-        $('loginError').classList.remove('visible');
-        toast('Logged out', 'success');
+    async function logout() {
+        let serverLogout = false;
+        try {
+            await api('/deauthenticate', { method: 'POST' });
+            serverLogout = true
+        } catch (err) {
+            console.error('Logout failed:', err);
+            reportError(err, 'Failed to clear session');
+        } finally {
+            endSession();
+            $('loginError').classList.remove('visible');
+            toast('Logged out', serverLogout ? 'success' : 'warning');
+        }
     }
 
     document.querySelectorAll('.logout-btn').forEach(btn => btn.addEventListener('click', logout));
@@ -2720,7 +2729,6 @@
             if (resp.ok) {
                 const data = await resp.json();
                 sessionToken = data.session_token;
-                console.log("Session token: " + sessionToken)
                 sessionExpiresAt = Date.now() + sessionExpiry;
                 sessionStorage.setItem('sessionToken', sessionToken);
                 sessionStorage.setItem('sessionExpiresAt', `${sessionExpiresAt}`);

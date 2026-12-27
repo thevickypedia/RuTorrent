@@ -178,6 +178,7 @@ pub async fn start() -> std::io::Result<()> {
             .route("/swagger", web::get().to(swagger::openapi::redirector))
             .route("/ui", web::get().to(swagger::openapi::redirector))
             .route("/authenticator", web::post().to(swagger::ui::authenticator))
+            .route("/deauthenticate", web::post().to(swagger::ui::deauthenticate))
             .route("/", web::get().to(swagger::ui::index_page))
             .service(swagger::openapi::service())
     })
