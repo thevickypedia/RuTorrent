@@ -230,6 +230,7 @@ pub async fn patch(
 ///
 /// * `request` - Reference to the `HttpRequest` object.
 /// * `config` - Reference to the `Config` object.
+/// * `db_connection` - Database connection used to persist status transitions.
 /// * `query` - JSON query parameters.
 ///
 /// #### Sample Request (delete any downloaded files)

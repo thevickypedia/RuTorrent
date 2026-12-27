@@ -45,6 +45,16 @@ fn base64_decode(value: &str) -> Result<String, Box<dyn std::error::Error>> {
     Ok(result)
 }
 
+/// Validate the `Bearer` token.
+///
+/// # Arguments
+///
+/// * `token` - Incoming token to validate.
+/// * `config` - Reference to the `Config` object.
+///
+/// # Returns
+///
+/// Returns a boolean flag to indicate validity.
 pub fn validate_bearer_token(token: &str, config: &config::env::Config) -> bool {
     let decoded = match base64_decode(token) {
         Ok(decoded_) => decoded_,
@@ -89,6 +99,15 @@ pub fn validate_bearer_token(token: &str, config: &config::env::Config) -> bool 
     false
 }
 
+/// Generates a cryptographically random session token.
+///
+/// # Arguments
+///
+/// * `nbytes` - Number of random bytes to provide entropy.
+///
+/// # Returns
+///
+/// Returns the session token as a string.
 fn token_urlsafe(nbytes: usize) -> String {
     let mut bytes = vec![0u8; nbytes];
     rand::rng().fill_bytes(&mut bytes);
@@ -172,6 +191,21 @@ pub async fn authenticator(
     HttpResponse::Unauthorized().finish()
 }
 
+/// API endpoint to deauthenticate the UI.
+///
+/// # Arguments
+///
+/// * `request` - Reference to the `HttpRequest` object.
+/// * `db_connection` - Database connection used to persist status transitions.
+///
+/// #### Status
+/// * `200`: Successfully deauthenticated.
+/// * `401`: Invalid credentials or missing authorization header.
+/// * `500`: Server failed look up the database.
+///
+/// # Returns
+///
+/// Returns an `HttpResponse` object.
 pub async fn deauthenticate(
     request: HttpRequest,
     db_connection: web::Data<config::settings::DBConnection>,

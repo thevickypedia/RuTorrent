@@ -357,10 +357,17 @@ fn decode_status(status: &str, progress: f64) -> config::settings::Status {
     }
 }
 
-pub fn get_session(
-    conn: &Connection,
-    session_hash: &[u8],
-) -> rusqlite::Result<()> {
+/// Check if a session exists in the database.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+/// * `session_hash` - Hash for the required record.
+///
+/// # Result
+///
+/// Returns the `rusqlite::Result<()>` object.
+pub fn get_session(conn: &Connection, session_hash: &[u8]) -> rusqlite::Result<()> {
     conn.query_row(
         "SELECT created_at, expires_at
          FROM session_manager
@@ -373,11 +380,18 @@ pub fn get_session(
     )
 }
 
-pub fn insert_session(
-    conn: &Connection,
-    session_hash: &[u8],
-    lifetime_seconds: i64,
-) -> rusqlite::Result<()> {
+/// Add a new session to the database.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+/// * `session_hash` - Hash for the required record.
+/// * `lifetime_seconds` - Number of seconds for expiration.
+///
+/// # Result
+///
+/// Returns the `rusqlite::Result<()>` object.
+pub fn insert_session(conn: &Connection, session_hash: &[u8], lifetime_seconds: i64) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO session_manager (
             token_hash,
@@ -387,24 +401,38 @@ pub fn insert_session(
         VALUES (?1, unixepoch(), unixepoch() + ?2)",
         params![session_hash, lifetime_seconds],
     )?;
-
     Ok(())
 }
 
-pub fn delete_session(
-    conn: &Connection,
-    session_hash: &[u8],
-) -> rusqlite::Result<usize> {
+/// Deletes a stored session in the database.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+/// * `session_hash` - Hash for the required record.
+///
+/// # Result
+///
+/// Returns the `rusqlite::Result<()>` object.
+pub fn delete_session(conn: &Connection, session_hash: &[u8]) -> rusqlite::Result<()> {
     conn.execute(
         "DELETE FROM session_manager
         WHERE token_hash = ?1",
         params![session_hash],
-    )
+    )?;
+    Ok(())
 }
 
-pub fn delete_expired_sessions(
-    conn: &Connection,
-) -> rusqlite::Result<usize> {
+/// Delete expired sessions in the database.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+///
+/// # Result
+///
+/// Returns the `rusqlite::Result<(usize)>` object.
+pub fn delete_expired_sessions(conn: &Connection) -> rusqlite::Result<usize> {
     conn.execute(
         "DELETE FROM session_manager
          WHERE expires_at <= unixepoch()",
@@ -412,6 +440,15 @@ pub fn delete_expired_sessions(
     )
 }
 
+/// Delete all sessions in the database.
+///
+/// # Arguments
+///
+/// * `conn` - Active SQLite database connection.
+///
+/// # Result
+///
+/// Returns the `rusqlite::Result<(usize)>` object.
 pub fn clear_all_sessions(conn: &Connection) -> rusqlite::Result<usize> {
     conn.execute(
         "DELETE FROM session_manager", []

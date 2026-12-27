@@ -48,6 +48,11 @@ fn qbit_tor_startup_warnings(config: &config::env::Config) {
     }
 }
 
+/// Delete all sessions in the database.
+///
+/// # Arguments
+///
+/// * `db_conn` - Active SQLite database connection.
 fn clear_all_sessions(db_conn: &Connection) {
     match database::db::clear_all_sessions(db_conn) {
         Ok(count) => log::info!("Cleared {} session(s) from session_manager", count),

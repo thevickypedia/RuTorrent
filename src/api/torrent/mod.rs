@@ -401,7 +401,6 @@ pub async fn delete(
 /// # Arguments
 ///
 /// * `request` - Reference to the `HttpRequest` object.
-/// * `state` - Reference to the `SharedState` object.
 /// * `pending` - Reference to the `PendingMap` object (used for `redownload`).
 /// * `config` - Reference to the `Config` object.
 /// * `db_connection` - Database connection received through app data (used for `redownload`).

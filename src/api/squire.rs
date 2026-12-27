@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use url::Url;
 use uuid::Uuid;
 
-/// Authenticates the `apikey` through incoming request headers.
+/// Authenticates the `apikey` or `session_token` through incoming request headers.
 ///
 /// # Arguments
 ///
@@ -335,7 +335,6 @@ pub fn update_entry_in_progress(
 ///
 /// # Arguments
 ///
-/// * `state` - Reference to the `SharedState` object.
 /// * `pending` - Reference to the `PendingMap` object.
 /// * `config` - Reference to the `Config` object.
 /// * `db_connection` - Database connection received through app data.

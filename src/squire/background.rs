@@ -64,7 +64,6 @@ fn prune_empty_dirs(path: &std::path::Path) -> bool {
 ///
 /// * `array` - Array of existing torrents in QBitAPI.
 /// * `pending` - Shared map of pending torrent metadata keyed by tags.
-/// * `state` - Shared state where active torrent tracking entries are stored.
 /// * `db_connection` - Database connection received through app data.
 async fn resolve_new_torrents(
     array: &Vec<Value>,
@@ -141,9 +140,12 @@ async fn resolve_new_torrents(
     }
 }
 
-async fn clear_expired_sessions(
-    db_connection: &config::settings::DBConnection,
-) {
+/// Clear expired sessions in the database.
+///
+/// # Arguments
+///
+/// * `db_connection` - Database connection.
+async fn clear_expired_sessions(db_connection: &config::settings::DBConnection) {
     let Ok(conn) = db_connection.lock() else {
         log::error!("Failed to lock database connection");
         return;
@@ -166,7 +168,6 @@ async fn clear_expired_sessions(
 /// # Arguments
 ///
 /// * `client` - Authenticated HTTP client for qBittorrent API requests.
-/// * `state` - Shared state used to track torrent and transfer progress.
 /// * `pending` - Shared map of pending torrent metadata.
 /// * `config` - Application configuration containing API settings.
 /// * `db_connection` - Database connection received through app data.

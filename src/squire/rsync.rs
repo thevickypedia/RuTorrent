@@ -16,7 +16,6 @@ const MAX_COPY_ATTEMPTS: u32 = 10;
 ///
 /// # Arguments
 ///
-/// * `state` - Shared application state used to track transfer status.
 /// * `db_connection` - Database connection used to persist status transitions.
 /// * `hash` - Unique identifier for the transfer entry in the state.
 /// * `name` - Human-readable name of the item being transferred (used for logging).
