@@ -14,6 +14,9 @@ Cargo.lock
 # RustRover IDE
 .idea
 
+# macOS
+.DS_Store
+
 # Dotenv
 *.env
 
@@ -21,7 +24,7 @@ Cargo.lock
 *.log
 
 # Database
-rutorrent.db
+*.db
 
 # Binary
 rutorrent
