@@ -1,6 +1,19 @@
 Release Notes
 =============
 
+v2.0.0 (12/27/2026)
+-------------------
+- [96e07d3](https://github.com/thevickypedia/RuTorrent/commit/96e07d3755dad180e20dcb00f419eeeab1997d52) chore: Release ``v2.0.0``
+- [9d3c037](https://github.com/thevickypedia/RuTorrent/commit/9d3c037f0b0203aea826c108f656ba303169484a) docs: Update docstrings and README.md
+- [64471e3](https://github.com/thevickypedia/RuTorrent/commit/64471e31aafed5c4643b4aca4a563cfd0bc602c0) feat: Handle authentication based on cookies instead of session storage
+- [994f7bc](https://github.com/thevickypedia/RuTorrent/commit/994f7bca87129b2a95c062f088d1bfcf1eb1907c) style: Change toast identifier from ``success`` to ``info``
+- [13825b1](https://github.com/thevickypedia/RuTorrent/commit/13825b1079a438cbeef111d85304b5aee29dfd93) feat: Create a new endpoint to ``/deauthenticate`` with logout function in the UI
+- [033a2eb](https://github.com/thevickypedia/RuTorrent/commit/033a2eb7e8e7927e006501b8a401e7b1c43f0c47) feat: Clear ``session_manager`` table during startup and shutdown
+- [6b834ae](https://github.com/thevickypedia/RuTorrent/commit/6b834aee378a61a909605667bf8f8e9228c991f7) feat: Refactor UI authentication to align with industry best practices
+- [f656288](https://github.com/thevickypedia/RuTorrent/commit/f6562887be8493c61735ea6789fe4bf142630f5e) chore: Update .gitignore
+- [ff26205](https://github.com/thevickypedia/RuTorrent/commit/ff26205525b687a175b43bae7fe3ee8ad40fa3eb) refactor: Remove docker build in startup.sh
+- [231f4ed](https://github.com/thevickypedia/RuTorrent/commit/231f4edd26ae7e631c9f7ecdb3707b4a0537a928) chore: Update release notes for v1.3.0
+
 v1.3.0 (12/26/2026)
 -------------------
 - [d80797f](https://github.com/thevickypedia/RuTorrent/commit/d80797f4499c8fb9a00a0e0c2b227b545b32d434) chore: Release ``v1.3.0``
