@@ -400,3 +400,9 @@ pub fn delete_expired_sessions(
         [],
     )
 }
+
+pub fn clear_all_sessions(conn: &Connection) -> rusqlite::Result<usize> {
+    conn.execute(
+        "DELETE FROM session_manager", []
+    )
+}

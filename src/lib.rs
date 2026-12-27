@@ -2,8 +2,9 @@
 #![doc = include_str!("../README.md")]
 extern crate core;
 
-use actix_web::{App, HttpServer, web};
+use actix_web::{web, App, HttpServer};
 use std::sync::Arc;
+use rusqlite::Connection;
 use tokio::sync::RwLock;
 use tokio::time::{sleep, Duration};
 
@@ -47,6 +48,14 @@ fn qbit_tor_startup_warnings(config: &config::env::Config) {
     }
 }
 
+fn clear_all_sessions(db_conn: &Connection) {
+    match database::db::clear_all_sessions(db_conn) {
+        Ok(count) => log::info!("Cleared {} session(s) from session_manager", count),
+        Err(rusqlite::Error::QueryReturnedNoRows) => {}
+        Err(err) => log::error!("Failed to clear sessions: {:?}", err),
+    }
+}
+
 /// Contains entrypoint and initializer settings to trigger the asynchronous `HTTPServer`
 ///
 /// # Examples
@@ -64,9 +73,10 @@ pub async fn start() -> std::io::Result<()> {
     squire::misc::load_env_file(cli_args.env_file);
     let config = config::env::Config::new();
     output::logger::init_logger(&config, &metadata);
+    let database = config.database.to_owned();
 
     if cli_args.read_db {
-        let _ = database::squire::print_content(&config.database);
+        let _ = database::squire::print_content(&database);
         return Ok(());
     }
     qbit_tor_startup_warnings(&config);
@@ -88,7 +98,8 @@ pub async fn start() -> std::io::Result<()> {
         }
     }
 
-    let db_conn = database::db::open(&config.database);
+    let db_conn = database::db::open(&database);
+    clear_all_sessions(&db_conn);
     let initial_pending = database::db::load_pending(&db_conn);
     log::info!(
         "Loaded {} pending entries from database",
@@ -120,8 +131,8 @@ pub async fn start() -> std::io::Result<()> {
             error!("Failed to authenticate qBittorrent after 5 attempts")
         },
     };
-    let db_conn = Arc::new(std::sync::Mutex::new(db_conn));
-    squire::background::spawn_worker(client, pending.clone(), config.clone(), db_conn.clone());
+    let db_conn_arc = Arc::new(std::sync::Mutex::new(db_conn));
+    squire::background::spawn_worker(client, pending.clone(), config.clone(), db_conn_arc.clone());
 
     let host = config.host.clone();
     let port = config.port;
@@ -138,7 +149,7 @@ pub async fn start() -> std::io::Result<()> {
         App::new()
             .app_data(web::Data::new(pending.clone()))
             .app_data(web::Data::new(config.clone()))
-            .app_data(web::Data::new(db_conn.clone()))
+            .app_data(web::Data::new(db_conn_arc.clone()))
             .app_data(web::Data::new(metadata.clone()))
             // API
             .route("/status", web::get().to(api::base::status))
@@ -174,7 +185,7 @@ pub async fn start() -> std::io::Result<()> {
     .workers(workers)
     .run()
     .await;
-    // TODO: Clear 'session_manager' table when exiting
+    clear_all_sessions(&Connection::open(database).expect("Failed to open database"));
     if logout_vpn {
         vpn::connect::logout().await;
     }
