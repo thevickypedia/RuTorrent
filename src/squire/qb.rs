@@ -164,7 +164,7 @@ pub async fn handle_response(
                 return Err(HttpResponse::ServiceUnavailable()
                     .body("qBittorrent rejected the login; check qbit_username/qbit_password"));
             } else if context == ResponseContext::Login {
-                log::debug!("{} -> HTTP {} body: {:?}", context.as_str(), status, body);
+                log::trace!("{} -> HTTP {} body: {:?}", context.as_str(), status, body);
             } else {
                 log::info!("{} -> HTTP {} body: {:?}", context.as_str(), status, body);
             }

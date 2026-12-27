@@ -58,8 +58,9 @@ pub async fn get(
     request: HttpRequest,
     query: web::Query<HashMap<String, String>>,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let features = query.get("features").map(|v| v == "true").unwrap_or(false);
@@ -147,8 +148,9 @@ pub async fn connect(
     request: HttpRequest,
     body: web::Json<api::schema::ConnectVPNRequest>,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     if !body.hostname.trim().is_empty() {
@@ -216,8 +218,9 @@ pub async fn disconnect(
     request: HttpRequest,
     query: web::Query<HashMap<String, String>>,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let lockdown = query.get("lockdown").map(|v| v == "true").unwrap_or(false);
@@ -284,8 +287,9 @@ pub async fn feature(
     request: HttpRequest,
     query: web::Query<api::schema::ToggleFeatureRequest>,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let query = query.into_inner();

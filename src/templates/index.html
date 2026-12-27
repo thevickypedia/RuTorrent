@@ -21,6 +21,7 @@
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Syne:wght@700;800&display=swap"
           rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -2437,7 +2438,7 @@
     const $ = id => document.getElementById(id);
     const isDashActive = () => $('dashView').classList.contains('active');
 
-    let apikey = sessionStorage.getItem('apikey') || '';
+    let sessionToken = sessionStorage.getItem('sessionToken') || '';
     let selectedHashes = new Set();
     let torrentsData = {};
     let pollTimer = null;
@@ -2445,6 +2446,7 @@
     let sessionCountdown = null;
     let sessionExpiresAt = Number(sessionStorage.getItem('sessionExpiresAt')) || 0;
     const timeout = 3 * 1000;               // default per-request timeout
+    // TODO: Move this to be controlled at the server side
     const sessionExpiry = 30 * 60 * 1000;   // 30 min session
 
     // Sort state for the dashboard and the explore table
@@ -2458,7 +2460,7 @@
     }
 
     function authHeaders() {
-        return {'Content-Type': 'application/json', 'apikey': apikey};
+        return {'Content-Type': 'application/json', 'session_token': sessionToken};
     }
 
     // Single place for auth headers, timeout, 401 handling and error messages.
@@ -2583,7 +2585,7 @@
 
     // Only the dashboard polls; Explore and the login view never restart it.
     function resumePollingAfterModal() {
-        if (apikey && isDashActive() && !document.querySelector('.modal-backdrop.open')) startPolling();
+        if (sessionToken && isDashActive() && !document.querySelector('.modal-backdrop.open')) startPolling();
     }
 
     // Re-fetch shortly after an action, if the dashboard is what the user is looking at.
@@ -2616,8 +2618,8 @@
         stopPolling();
         clearInterval(sessionCountdown);
         sessionCountdown = null;
-        apikey = '';
-        sessionStorage.removeItem('apikey');
+        sessionToken = '';
+        sessionStorage.removeItem('sessionToken');
         sessionStorage.removeItem('sessionExpiresAt');
         selectedHashes.clear();
         updateDeleteButton();
@@ -2636,6 +2638,7 @@
     }
 
     function logout() {
+        // TODO: Make an API call to delete token from the DB
         endSession();
         $('loginError').classList.remove('visible');
         toast('Logged out', 'success');
@@ -2660,7 +2663,7 @@
     });
 
     // On load: if we have a valid stored session, go straight to the dashboard
-    if (apikey) {
+    if (sessionToken) {
         if (sessionExpiresAt > Date.now()) {
             showView('dashView');
             startSessionTimer();
@@ -2671,10 +2674,34 @@
     }
 
     // ── Login ─────────────────────────────────────────────────
+    async function CalculateHash(username, password, timestamp) {
+        const message = username + password + timestamp;
+        const encoder = new TextEncoder();
+        const data = encoder.encode(message);
+        if (crypto.subtle === undefined) {
+            const wordArray = CryptoJS.lib.WordArray.create(data);
+            const hash = CryptoJS.SHA512(wordArray);
+            // Convert the hash to a hexadecimal string and return it
+            return hash.toString(CryptoJS.enc.Hex);
+        } else {
+            const hashBuffer = await crypto.subtle.digest('SHA-512', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            // Convert each byte to a hexadecimal string, pad with zeros, and join them to form the final hash
+            return hashArray.map(byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+    }
+
     $('loginBtn').addEventListener('click', async () => {
         const btn = $('loginBtn');
         const username = $('username').value.trim();
         const password = $('password').value;
+        if (username === "" || password === "") {
+            alert("ERROR: Username and password are required to authenticate your request!");
+            return false;
+        }
+        let timestamp = Math.round(new Date().getTime() / 1000);
+        let hash = await CalculateHash(username, password, timestamp)
+        let authHeaderValue = username + ',' + hash + ',' + timestamp;
 
         btn.disabled = true;
         btn.textContent = 'Authenticating…';
@@ -2685,16 +2712,17 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': 'Basic ' + btoa(username + ':' + password)
+                    'Authorization': 'Bearer ' + btoa(authHeaderValue)
                 },
                 signal: AbortSignal.timeout(timeout)
             });
 
             if (resp.ok) {
                 const data = await resp.json();
-                apikey = data.apikey;
+                sessionToken = data.session_token;
+                console.log("Session token: " + sessionToken)
                 sessionExpiresAt = Date.now() + sessionExpiry;
-                sessionStorage.setItem('apikey', apikey);
+                sessionStorage.setItem('sessionToken', sessionToken);
                 sessionStorage.setItem('sessionExpiresAt', `${sessionExpiresAt}`);
                 startSessionTimer();
                 showView('dashView');

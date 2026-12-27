@@ -3,6 +3,7 @@ use crate::{api, config, database, search, squire, vpn};
 use actix_web::{web, HttpRequest, HttpResponse};
 use reqwest::Client;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use url::Url;
 use uuid::Uuid;
 
@@ -16,13 +17,40 @@ use uuid::Uuid;
 /// # Returns
 ///
 /// Returns a boolean value to indicate the authentication status.
-pub fn authenticator(request: &HttpRequest, config: &config::env::Config) -> bool {
-    request
-        .headers()
-        .get("apikey")
-        .and_then(|apikey| apikey.to_str().ok())
-        .map(|apikey| squire::misc::constant_time_eq(apikey, &config.apikey))
-        .unwrap_or(false)
+pub fn authenticator(request: &HttpRequest, db_connection: &config::settings::DBConnection, config: &config::env::Config) -> bool {
+    let host = request.connection_info().host().to_owned();
+    if let Some(apikey) = request.headers().get("apikey") {
+        log::trace!("auth request for apikey received from: {host}");
+        apikey
+            .to_str()
+            .map(|apikey| squire::misc::constant_time_eq(apikey, &config.apikey))
+            .unwrap_or(false)
+    } else if let Some(session_token_header) = request.headers().get("session_token") {
+        log::trace!("auth request for session_token received from: {host}");
+        let session_token = session_token_header.to_str().unwrap();
+        let token_hash = Sha256::digest(session_token.as_bytes());
+        let Ok(conn) = db_connection.lock() else {
+            log::error!("Failed to lock database connection");
+            return false;
+        };
+        match database::db::get_session(&conn, &token_hash) {
+            Ok(_) => {
+                log::trace!("Session token found in database");
+                true
+            }
+            Err(rusqlite::Error::QueryReturnedNoRows) => {
+                log::warn!("Invalid or expired session");
+                false
+            }
+            Err(err) => {
+                log::error!("Database error: {}", err);
+                false
+            }
+        }
+    } else {
+        log::warn!("Neither auth headers were received");
+        false
+    }
 }
 
 /// Builds a `GetTorrentResponse` for a torrent tracked in RuTorrent's own state —

@@ -35,6 +35,12 @@ pub fn open(database: &str) -> Connection {
             remote_path TEXT NOT NULL,
             rsync_timeout INTEGER NOT NULL DEFAULT 3,
             delete_after_copy INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS session_manager (
+            token_hash   BLOB PRIMARY KEY,
+            created_at   INTEGER NOT NULL,
+            expires_at   INTEGER NOT NULL,
+            last_used_at INTEGER
         );",
     )
     .expect("Failed to create schema");
@@ -349,4 +355,48 @@ fn decode_status(status: &str, progress: f64) -> config::settings::Status {
         "CopyError" => config::settings::Status::CopyError,
         _ => config::settings::Status::Downloading(progress),
     }
+}
+
+pub fn get_session(
+    conn: &Connection,
+    session_hash: &[u8],
+) -> rusqlite::Result<()> {
+    conn.query_row(
+        "SELECT created_at, expires_at
+         FROM session_manager
+         WHERE token_hash = ?1
+           AND expires_at > unixepoch()",
+        params![session_hash],
+        |_row| {
+            Ok(())
+        },
+    )
+}
+
+pub fn insert_session(
+    conn: &Connection,
+    session_hash: &[u8],
+    lifetime_seconds: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO session_manager (
+            token_hash,
+            created_at,
+            expires_at
+        )
+        VALUES (?1, unixepoch(), unixepoch() + ?2)",
+        params![session_hash, lifetime_seconds],
+    )?;
+
+    Ok(())
+}
+
+pub fn delete_expired_sessions(
+    conn: &Connection,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "DELETE FROM session_manager
+         WHERE expires_at <= unixepoch()",
+        [],
+    )
 }

@@ -141,6 +141,24 @@ async fn resolve_new_torrents(
     }
 }
 
+async fn clear_expired_sessions(
+    db_connection: &config::settings::DBConnection,
+) {
+    let Ok(conn) = db_connection.lock() else {
+        log::error!("Failed to lock database connection");
+        return;
+    };
+    match database::db::delete_expired_sessions(&conn) {
+        Ok(deleted) => {
+            log::info!("Deleted {} expired sessions", deleted);
+        }
+        Err(rusqlite::Error::QueryReturnedNoRows) => {}
+        Err(err) => {
+            log::error!("Database error: {}", err)
+        }
+    }
+}
+
 /// Spawns a background worker that monitors torrents and triggers rsync transfers upon completion.
 ///
 /// # Arguments
@@ -178,6 +196,11 @@ pub fn spawn_worker(
         loop {
             sleep(interval).await;
             n += 1;
+
+            // Run the cleanup every 10 iterations (50 seconds)
+            if n % 10 == 0 {
+                clear_expired_sessions(&db_connection).await;
+            }
 
             /* 1. Fetch all torrents from qBit; auto-insert anything new. */
             if let Some(response) =

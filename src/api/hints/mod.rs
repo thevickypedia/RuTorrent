@@ -87,8 +87,12 @@ async fn set_and_return(
         (status = 500, description = "Failed to open or parse hints file", body = String),
     )
 )]
-pub async fn get(request: HttpRequest, config: web::Data<config::env::Config>) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+pub async fn get(
+    request: HttpRequest,
+    db_connection: web::Data<config::settings::DBConnection>,
+    config: web::Data<config::env::Config>
+) -> impl Responder {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     if !config.hints.is_file() {
@@ -141,10 +145,11 @@ pub async fn get(request: HttpRequest, config: web::Data<config::env::Config>) -
 pub async fn put(
     request: HttpRequest,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
     query: web::Query<HashMap<String, String>>,
     body: web::Json<Vec<String>>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let key = match query.get("key") {
@@ -210,9 +215,10 @@ pub async fn put(
 pub async fn patch(
     request: HttpRequest,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
     body: web::Json<api::schema::Hints>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     set_and_return(&config, &body).await
@@ -251,9 +257,10 @@ pub async fn patch(
 pub async fn delete(
     request: HttpRequest,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
     query: web::Query<HashMap<String, String>>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let key = match query.get("key") {

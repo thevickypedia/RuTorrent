@@ -174,6 +174,7 @@ pub async fn start() -> std::io::Result<()> {
     .workers(workers)
     .run()
     .await;
+    // TODO: Clear 'session_manager' table when exiting
     if logout_vpn {
         vpn::connect::logout().await;
     }

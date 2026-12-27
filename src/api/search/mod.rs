@@ -47,8 +47,9 @@ pub async fn category(
     request: HttpRequest,
     query: web::Query<HashMap<String, String>>,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let nested = query.get("nested").map(|v| v == "true").unwrap_or(false);
@@ -126,8 +127,9 @@ pub async fn torrents(
     payload: web::Query<api::schema::SearchTorrentRequest>,
     config: web::Data<config::env::Config>,
     metadata: web::Data<config::constant::MetaData>,
+    db_connection: web::Data<config::settings::DBConnection>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     if payload.use_tor && config.tor_url.is_empty() {

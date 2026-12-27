@@ -54,7 +54,7 @@ pub async fn get(
     db_connection: web::Data<config::settings::DBConnection>,
     config: web::Data<config::env::Config>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let client = match squire::qb::client(&config).await {
@@ -167,7 +167,7 @@ pub async fn put(
     db_connection: web::Data<config::settings::DBConnection>,
     body: web::Json<Vec<api::schema::PutTorrentRequest>>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let client = match squire::qb::client(&config).await {
@@ -329,7 +329,7 @@ pub async fn delete(
     db_connection: web::Data<config::settings::DBConnection>,
     query: web::Query<HashMap<String, String>>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let hash = match query.get("hash") {
@@ -471,7 +471,7 @@ pub async fn update(
     db_connection: web::Data<config::settings::DBConnection>,
     mut body: web::Json<api::schema::UpdateTorrentRequest>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
 
@@ -595,9 +595,10 @@ pub async fn update(
 pub async fn pause(
     request: HttpRequest,
     config: web::Data<config::env::Config>,
+    db_connection: web::Data<config::settings::DBConnection>,
     query: web::Query<HashMap<String, String>>,
 ) -> impl Responder {
-    if !api::squire::authenticator(&request, &config) {
+    if !api::squire::authenticator(&request, &db_connection, &config) {
         return HttpResponse::Unauthorized().json("Unauthorized");
     }
     let hash = match query.get("hash") {
