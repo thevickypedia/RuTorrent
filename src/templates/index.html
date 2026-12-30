@@ -60,6 +60,19 @@
             font-size: 14px;
         }
 
+        /* Login page is a single column: card area + footer, exactly one viewport tall. */
+        body:has(#loginView.view.active) {
+            display: flex;
+            flex-direction: column;
+        }
+        body:has(#loginView.view.active) #loginView {
+            flex: 1;
+            min-height: 0;
+        }
+        body:has(#loginView.view.active) #loginFooter {
+            flex-shrink: 0;
+        }
+
         body::before {
             content: '';
             position: fixed;
@@ -104,6 +117,11 @@
             align-items: center;
             justify-content: center;
             padding: 2rem;
+        }
+
+        /* When the login footer is visible, the login view no longer claims a full viewport. */
+        body:has(#loginView.view.active) #loginView {
+            min-height: 0;
         }
 
         .login-card {
@@ -1948,7 +1966,7 @@
 </div>
 
 <!-- Footer available even without login -->
-<div class="status-bar login-footer" id="loginFooter" style="justify-content:center; position:absolute; bottom:0; left:0; right:0;">
+<div class="status-bar login-footer" id="loginFooter" style="justify-content:center;">
     <div class="status-bar-meta" style="justify-content:center;">
         <a class="accent" href="/swagger-ui/#/" id="loginFooterTitle" rel="noopener noreferrer"
            target="_blank">RuTorrent</a>
