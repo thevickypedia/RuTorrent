@@ -597,6 +597,17 @@
             flex-wrap: wrap;
         }
 
+        /* Login footer: shown even without login, centered instead of the left-aligned app footer. */
+        .login-footer {
+            padding: 0.4rem 2rem;
+            flex-shrink: 0;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+        .login-footer .status-bar-meta {
+            gap: 1rem;
+        }
+
         .status-bar .accent {
             color: var(--accent);
             text-decoration: none;
@@ -1936,6 +1947,15 @@
     </div>
 </div>
 
+<!-- Footer available even without login -->
+<div class="status-bar login-footer" id="loginFooter" style="justify-content:center;">
+    <div class="status-bar-meta" style="justify-content:center;">
+        <a class="accent" href="/swagger-ui/#/" id="loginFooterTitle" rel="noopener noreferrer"
+           target="_blank">RuTorrent</a>
+        <span id="loginVersionText">v—</span>
+    </div>
+</div>
+
 <div id="appShell">
     <!-- ══════════════════════════════
          SHARED HEADER (actions swap per view)
@@ -2662,6 +2682,8 @@
         $('dashActions').hidden = id !== 'dashView';
         $('exploreActions').hidden = id !== 'exploreView';
         $('footerTitle').textContent = id === 'exploreView' ? 'RuTorrent · Explore' : 'RuTorrent';
+        // Login footer: show on the login screen, hide once authenticated.
+        $('loginFooter').hidden = isAppView;
     }
 
     $('headerLogo').addEventListener('click', () => {
@@ -2678,7 +2700,10 @@
             const hadSession = sessionExpiresAt > 0;
             endSession();
             if (hadSession) showLoginError('Session expired. Please log in again.');
+            fetchVersion();
         }
+    } else {
+        fetchVersion();
     }
 
     // ── Login ─────────────────────────────────────────────────
@@ -2769,11 +2794,13 @@
     async function fetchVersion() {
         try {
             const data = await (await api('/version')).json();
-            $('versionText').textContent = `v${data.version}`;
+            if ($('versionText')) $('versionText').textContent = `v${data.version}`;
+            if ($('loginVersionText')) $('loginVersionText').textContent = `v${data.version}`;
         } catch (err) {
             console.error(err);
             reportError(err, 'Failed to fetch version');
-            $('versionText').textContent = 'v?';
+            if ($('versionText')) $('versionText').textContent = 'v?';
+            if ($('loginVersionText')) $('loginVersionText').textContent = 'v?';
         }
     }
 
