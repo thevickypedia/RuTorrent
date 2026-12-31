@@ -3256,8 +3256,12 @@
         editBtn.dataset.hash = row.dataset.hash;
         const state = String(e.status || 'unknown').toLowerCase();
         editBtn.disabled = !state.startsWith('downloading');
+        const icon = ['failed', 'copyerror'].includes(state) ? '↻' : '⧉';
+        const alternate = state === "copying"
+            ? 'Please wait until the copying is complete.'
+            : `For torrents in ${state} state, use the ${icon} icon.`;
         editBtn.title = editBtn.disabled
-            ? `Editing is only available while downloading. For torrents in ${state} state, use the ⧉ icon.`
+            ? `Editing is only available while downloading. ${alternate}`
             : '';
         openModal('infoModal');
     }
